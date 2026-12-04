@@ -148,7 +148,7 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 					RecommendedCmd: fmt.Sprintf("Add %s/ to %s/.git/info/exclude (confirm first) or compost/move to scratch", sub, repo),
 					LogicalBytes:   u.LogicalBytes,
 					PhysicalBytes:  u.PhysicalBytes,
-					ReclaimableEst: u.PhysicalBytes,
+					ReclaimableEst: 0,
 					AgeDays:        daysSince(u.NewestModTime),
 					BirthCert:      fsutil.ReadBirthCert(p),
 				})
@@ -173,7 +173,7 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 		})
 	}
 
-	// Emit oversized .git pack bloat finding (> 2 GiB)
+	// Emit oversized .git pack bloat finding (> 2 GiB) — report measured size, leave savings to dry-run/gc
 	if gi.PackBytes >= 2<<30 {
 		findings = append(findings, Finding{
 			ID:             "git-pack-bloat:" + repo,
@@ -186,7 +186,7 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 			RecommendedCmd: fmt.Sprintf("spaceguard prune-git %q", repo),
 			LogicalBytes:   gi.PackBytes,
 			PhysicalBytes:  gi.GitDirPhysicalBytes,
-			ReclaimableEst: gi.PackBytes / 2,
+			ReclaimableEst: 0,
 			Meta: map[string]any{
 				"pack_count":     gi.PackCount,
 				"codex_refs":     gi.CodexCheckpointRefs,

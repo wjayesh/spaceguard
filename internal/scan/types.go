@@ -87,9 +87,10 @@ type SummaryStats struct {
 	FreezeDryEligibleCount int   `json:"freeze_dry_eligible_count"`
 	TotalLogicalBytes      int64 `json:"total_logical_bytes"`
 	TotalPhysicalBytes     int64 `json:"total_physical_bytes"`
-	RedundantBytes         int64 `json:"redundant_bytes"`
-	RegenerableBytes       int64 `json:"regenerable_bytes"`
-	UserDataBytes          int64 `json:"user_data_bytes"`
+	SafeFreeableEstBytes   int64 `json:"safe_freeable_est_bytes"`
+	ReviewOnDiskBytes      int64 `json:"review_on_disk_bytes"`
+	DarkMatterOnDiskBytes  int64 `json:"dark_matter_on_disk_bytes"`
+	// Backwards-compatible aliases kept in sync for menu bar & scripts
 	LosslessReclaimableEst int64 `json:"lossless_reclaimable_est_bytes"`
 	ReviewReclaimableEst   int64 `json:"review_reclaimable_est_bytes"`
 	DarkMatterPhysical     int64 `json:"dark_matter_physical_bytes"`

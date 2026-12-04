@@ -5,7 +5,7 @@ description: Diagnose, shrink, or safely clean macOS coding-agent SSD bloat usin
 
 # SpaceGuard — CLI Usage & Disk Triage Skill
 
-> This skill is immutable and managed by SpaceGuard. Persistent machine-specific folder classifications live in CLI storage (`spaceguard classify <path> "<note>"`, surfaced automatically in `spaceguard scan --summary`). Always-on passive prevention rules live in `CLAUDE.md` / `AGENTS.md`.
+> This skill is immutable and managed by SpaceGuard. Persistent folder notes live in CLI storage (`spaceguard classify <path> "<note>"`, surfaced automatically in `spaceguard scan --summary`). Always-on passive prevention rules live in `CLAUDE.md` / `AGENTS.md`.
 
 ## Workflow When Asked About Disk Space
 
@@ -13,12 +13,13 @@ description: Diagnose, shrink, or safely clean macOS coding-agent SSD bloat usin
    ```bash
    spaceguard scan --save --summary
    ```
-   Use `spaceguard scan --json --save` only if you need the full item list. Do not improvise slow ad-hoc `du`/`find` loops when `spaceguard` already computes exclusive bytes, separates `redundant` vs `regenerable` vs `user_data`, and lists `dark_matter`.
+   Use `spaceguard scan --json --save` only if you need the full item list. Do not improvise slow ad-hoc `du`/`find` loops.
 
-2. **Present a crisp breakdown grouped honestly by kind:**
-   - **Redundant / lossless (0 files deleted):** aborted `tmp_pack_*` git garbage, APFS CoW dedupe, transparent APFS compression on cold logs/transcripts, repeating heartbeat loops.
-   - **Regenerable caches & idle envs:** idle worktree `node_modules`/`.venv` (`freeze-dry`), `.tox`/`.nox`/Rust `target/`, Xcode `DerivedData`, Homebrew/pnpm/OrbStack stores (note rebuild/redownload cost).
-   - **User data & Dark Matter:** repo `output/`/`.artifacts/`, oversized SQLite DBs, and unclassified large folders in `dark_matter` (explain what created them and offer `compost` or `ignore`).
+2. **Lead with ONE simple, unmistakable headline + 3 plain-English buckets (never a confusing tier × kind matrix):**
+   - **Headline:** State clearly: *"You have **X GiB free**. You can **safely free ~A GiB right now** without losing your data. Beyond that, **B GiB** sits in items that need your decision (actual savings depend on what you prune — dry-run will confirm), and **C GiB** is in N unclassified folders (Dark Matter — just size on disk until you tell me what to keep)."*
+   - **Bucket 1 — Safe to free right now (~A GiB, zero user data lost):** transparent compression of cold logs/transcripts, cold folder `compost` (`.tar.zst`, never auto-deleted), idle worktree `freeze-dry`, stale `.tox`/`.nox`/Rust `target/` caches, aborted git temp files.
+   - **Bucket 2 — Needs your call (B GiB on disk, savings confirmed via dry-run):** big `.git` pack stores, unignored `output/` folders, repeating `heartbeat-*` loops, `pnpm`/OrbStack/Docker stores, heavy worktrees. Never add their raw disk size to "safely freeable" unless a dry-run verified it.
+   - **Bucket 3 — Unclassified / Dark Matter (C GiB on disk):** unknown large folders outside standard rules; explain what's inside and ask whether to `compost`, `delete`, `classify`, or `ignore`.
 
 3. **Execute ONLY approved actions via SpaceGuard CLI primitives (dry-run first):**
    - `spaceguard dedupe <path> [--apply]` — APFS `clonefile(2)` CoW dedupe (0 files deleted).
@@ -29,9 +30,8 @@ description: Diagnose, shrink, or safely clean macOS coding-agent SSD bloat usin
    - If a runaway script/watcher caused the bloat (e.g. a heartbeat loop), offer to fix the producing script at the source so it does not recur.
 
 4. **Record Dark Matter classifications in the CLI (shared across Claude, Codex, and Menu Bar):**
-   - When the user classifies an unclassified folder, run:
-     - `spaceguard classify <path> "<short note>"` (appears in future scans and menu bar), and/or
-     - `spaceguard ignore <path>` if it is intentional and should stop appearing in Dark Matter.
-   - If the user wants a new always-on prevention habit (e.g. VM offloading), append it **outside** the `<!-- spaceguard:start -->` / `<!-- spaceguard:end -->` markers in `CLAUDE.md` / `AGENTS.md` so SpaceGuard upgrades never touch it.
+   - `spaceguard classify <path> "<short note>"` (appears in future scans and menu bar), and/or
+   - `spaceguard ignore <path>` if it is intentional and should stop appearing in Dark Matter.
+   - Put any new personal always-on rule (e.g. VM offloading) **outside** the `<!-- spaceguard:start -->` / `<!-- spaceguard:end -->` markers in `CLAUDE.md` / `AGENTS.md`.
 
-5. **Always report actual measured freed space:** Show the `free_space_delta` returned by the CLI (`statfs` before/after) rather than trusting logical folder sizes alone.
+5. **Always report actual measured freed space:** Show the `free_space_delta` returned by the CLI (`statfs` before/after).

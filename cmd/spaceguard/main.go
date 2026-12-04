@@ -189,11 +189,9 @@ func cmdScan(args []string) error {
 		len(report.DarkMatter),
 		fsutil.HumanBytes(report.Summary.DarkMatterPhysical),
 	)
-	fmt.Printf("Breakdown (exclusive bytes): ~%s redundant · ~%s regenerable caches · %s user data\n\n",
-		fsutil.HumanBytes(report.Summary.RedundantBytes),
-		fsutil.HumanBytes(report.Summary.RegenerableBytes),
-		fsutil.HumanBytes(report.Summary.UserDataBytes),
-	)
+	fmt.Printf("Safe to free now (no data lost): ~%s\n", fsutil.HumanBytes(report.Summary.SafeFreeableEstBytes))
+	fmt.Printf("Needs your call (size on disk, run dry-run to measure savings): %s\n", fsutil.HumanBytes(report.Summary.ReviewOnDiskBytes))
+	fmt.Printf("Dark Matter (unclassified folders on disk): %s (%d folders)\n\n", fsutil.HumanBytes(report.Summary.DarkMatterOnDiskBytes), len(report.DarkMatter))
 
 	fmt.Println("Top Findings:")
 	limit := 18
@@ -201,12 +199,18 @@ func cmdScan(args []string) error {
 		limit = len(report.Findings)
 	}
 	for _, f := range report.Findings[:limit] {
-		fmt.Printf("  [%-11s] %9s  %-20s  %s\n", f.Kind, fsutil.HumanBytes(f.ExclusiveBytes), f.Detector, f.Summary)
+		tag := "review"
+		if f.Tier == scan.TierLossless {
+			tag = "safe"
+		} else if f.Tier == scan.TierInfo {
+			tag = "info"
+		}
+		fmt.Printf("  [%-6s] %9s  %-20s  %s\n", tag, fsutil.HumanBytes(f.ExclusiveBytes), f.Detector, f.Summary)
 		if f.Note != "" {
-			fmt.Printf("                note: %s\n", f.Note)
+			fmt.Printf("           note: %s\n", f.Note)
 		}
 		if f.RecommendedCmd != "" {
-			fmt.Printf("                -> %s\n", f.RecommendedCmd)
+			fmt.Printf("           -> %s\n", f.RecommendedCmd)
 		}
 	}
 

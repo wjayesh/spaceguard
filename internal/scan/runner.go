@@ -193,28 +193,23 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 		sum.TotalLogicalBytes += f.LogicalBytes
 		sum.TotalPhysicalBytes += f.ExclusiveBytes
 
-		switch f.Kind {
-		case KindRedundant:
-			sum.RedundantBytes += f.ReclaimableEst
-		case KindRegenerable:
-			sum.RegenerableBytes += f.ReclaimableEst
-		case KindUserData:
-			sum.UserDataBytes += f.ExclusiveBytes
-		}
-
-		// Lossless vs reviewable sums strictly use exclusive, deduplicated paths
+		// Three clean, non-overlapping buckets:
+		// 1. SafeFreeableEstBytes: only verified safe lossless/regenerable savings (no fake guesses).
+		// 2. ReviewOnDiskBytes: exclusive measured size on disk of review items (not automatic savings).
+		// 3. DarkMatterOnDiskBytes: measured size on disk of unclassified folders.
 		switch f.Tier {
 		case TierLossless:
-			sum.LosslessReclaimableEst += f.ReclaimableEst
+			sum.SafeFreeableEstBytes += f.ReclaimableEst
 		case TierReview:
-			if f.Kind != KindUserData {
-				sum.ReviewReclaimableEst += f.ReclaimableEst
-			}
+			sum.ReviewOnDiskBytes += f.ExclusiveBytes
 		}
 	}
 	for _, dm := range darkMatter {
-		sum.DarkMatterPhysical += dm.PhysicalBytes
+		sum.DarkMatterOnDiskBytes += dm.PhysicalBytes
 	}
+	sum.LosslessReclaimableEst = sum.SafeFreeableEstBytes
+	sum.ReviewReclaimableEst = sum.ReviewOnDiskBytes
+	sum.DarkMatterPhysical = sum.DarkMatterOnDiskBytes
 
 	return ScanReport{
 		GeneratedAt: time.Now().UTC(),

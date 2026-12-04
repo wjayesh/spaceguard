@@ -177,18 +177,20 @@ func detectLoopsAndContraband(artifactRoot, repoName string) []Finding {
 				continue
 			}
 			avg := totPhys / int64(len(dirs))
+			// Flag the repeating loop with its measured size, but leave reclaimable savings unknown (0)
+			// because similar folder names don't prove byte-identical contents — let dry-run estimate savings.
 			out = append(out, Finding{
 				ID:             fmt.Sprintf("loop-series:%s/%s-*", parent, prefix),
 				Detector:       "heartbeat-loop",
 				Category:       "loops",
-				Tier:           TierLossless,
+				Tier:           TierReview,
 				Path:           parent,
 				Repo:           repoName,
-				Summary:        fmt.Sprintf("Repeating sibling loop: %d '%s-*' dirs (~%s each, %s total physical)", len(dirs), prefix, fsutil.HumanBytes(avg), fsutil.HumanBytes(totPhys)),
-				RecommendedCmd: fmt.Sprintf("spaceguard dedupe %q --apply (lossless) or prune keeping latest 3", parent),
+				Summary:        fmt.Sprintf("Repeating sibling loop: %d '%s-*' dirs (~%s each, %s on disk)", len(dirs), prefix, fsutil.HumanBytes(avg), fsutil.HumanBytes(totPhys)),
+				RecommendedCmd: fmt.Sprintf("spaceguard compost %q (dry-run) or prune keeping latest 3", parent),
 				LogicalBytes:   totLog,
 				PhysicalBytes:  totPhys,
-				ReclaimableEst: totPhys - avg,
+				ReclaimableEst: 0,
 				Meta: map[string]any{
 					"prefix": prefix,
 					"count":  len(dirs),
@@ -396,17 +398,21 @@ func scanSharedStores(claimed map[string]bool) []Finding {
 			claimed[s.path] = true
 			u := fsutil.MeasureDir(s.path)
 			if u.PhysicalBytes >= s.minSize {
+				reclaim := int64(0)
+				if s.tier == TierLossless {
+					reclaim = u.PhysicalBytes
+				}
 				out = append(out, Finding{
 					ID:             s.id,
 					Detector:       "shared-store",
 					Category:       "caches",
 					Tier:           s.tier,
 					Path:           s.path,
-					Summary:        fmt.Sprintf("%s: %s", s.label, fsutil.HumanBytes(u.PhysicalBytes)),
+					Summary:        fmt.Sprintf("%s: %s on disk", s.label, fsutil.HumanBytes(u.PhysicalBytes)),
 					RecommendedCmd: s.cmd,
 					LogicalBytes:   u.LogicalBytes,
 					PhysicalBytes:  u.PhysicalBytes,
-					ReclaimableEst: u.PhysicalBytes / 2,
+					ReclaimableEst: reclaim,
 					AgeDays:        daysSince(u.NewestModTime),
 				})
 			}
