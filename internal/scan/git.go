@@ -19,7 +19,7 @@ var envDirNames = []string{
 
 var suspectOutputDirs = []string{
 	"output", "outputs", ".artifacts", ".artifact-work", "run-artifacts",
-	"final-reports", "final-reports-v2", "reports", "tmp", "export", ".ao", ".composio-eval",
+	"final-reports", "final-reports-v2", "reports", "tmp", "export", ".ao",
 }
 
 // DiscoverMainRepos finds git repositories (where .git is a directory, not a worktree file) directly under roots.

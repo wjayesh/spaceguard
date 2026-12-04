@@ -121,7 +121,7 @@ func detectLoopsAndContraband(artifactRoot, repoName string) []Finding {
 		return nil
 	}
 
-	// Check both artifactRoot itself AND each 1st-level task subdir (e.g. output/prolific-review-20261104/heartbeat-*)
+	// Check both artifactRoot itself AND each 1st-level task subdir (e.g. output/review-run-20261104/heartbeat-*)
 	checkParent := func(parent string) {
 		kids, err := os.ReadDir(parent)
 		if err != nil {
