@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How SpaceGuard Works — Plain-English Visual Guide</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --sub: #1c222b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --green-bg: rgba(63, 185, 80, 0.14);
+    --red: #f85149;
+    --red-bg: rgba(248, 81, 73, 0.14);
+    --blue: #58a6ff;
+    --blue-bg: rgba(88, 166, 255, 0.14);
+    --amber: #d29922;
+    --amber-bg: rgba(210, 153, 34, 0.15);
+    --purple: #bc8cff;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --sub: #f3f4f6;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --green: #1a7f37;
+      --green-bg: rgba(26, 127, 55, 0.11);
+      --red: #cf222e;
+      --red-bg: rgba(207, 34, 46, 0.10);
+      --blue: #0969da;
+      --blue-bg: rgba(9, 105, 218, 0.10);
+      --amber: #9a6700;
+      --amber-bg: rgba(154, 103, 0, 0.12);
+      --purple: #8250df;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    padding: 32px 20px 60px;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  header {
+    padding-bottom: 8px;
+  }
+  header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .lead {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sub {
+    background: var(--sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .sub-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+  .b-blue { background: var(--blue-bg); color: var(--blue); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .note {
+    margin-top: 12px;
+    padding: 11px 13px;
+    background: var(--sub);
+    border-left: 3px solid var(--green);
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .note strong { color: var(--text); }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--sub);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .sub code { background: var(--card); }
+  ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  ul li strong { color: var(--text); }
+  svg { display: block; width: 100%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-top: 8px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  @media (max-width: 640px) {
+    .grid-2, .grid-4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>How SpaceGuard Works</h1>
+    <p>Plain-English visual guide to APFS, the 4 automatic zero-data-loss operations, and how the CLI + Skill fit together.</p>
+  </header>
+
+  <!-- 1. APFS COPY-ON-WRITE -->
+  <section class="card">
+    <div class="eyebrow">1 · What is APFS Copy-on-Write (dedupe)?</div>
+    <h2>69 identical copies collapse from 5.2 GB to ~76 MB — without deleting any file</h2>
+    <p class="lead"><strong>APFS</strong> (Apple File System) is the storage format already running on your Mac's SSD. Normally, copying a file writes duplicate physical bytes. With APFS Copy-on-Write (<code>clonefile</code>), identical files share one physical copy on the SSD while staying completely separate files.</p>
+    <div class="grid-2">
+      <div class="sub">
+        <div class="sub-head"><span>Normal Copy (cp -r / Python)</span><span class="badge b-red">5.2 GB SSD</span></div>
+        <svg viewBox="0 0 320 126" height="126">
+          <rect x="4" y="8" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="24" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-1</text>
+          <rect x="4" y="48" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-2</text>
+          <rect x="4" y="88" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="104" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-69</text>
+
+          <line x1="106" y1="20" x2="156" y2="20" stroke="var(--red)" stroke-width="1.6"/>
+          <line x1="106" y1="60" x2="156" y2="60" stroke="var(--red)" stroke-width="1.6"/>
+          <line x1="106" y1="100" x2="156" y2="100" stroke="var(--red)" stroke-width="1.6"/>
+
+          <rect x="158" y="8" width="156" height="24" rx="5" fill="var(--red-bg)" stroke="var(--red)"/>
+          <text x="236" y="24" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">SSD Block #1 (76 MB)</text>
+          <rect x="158" y="48" width="156" height="24" rx="5" fill="var(--red-bg)" stroke="var(--red)"/>
+          <text x="236" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">SSD Block #2 (76 MB)</text>
+          <rect x="158" y="88" width="156" height="24" rx="5" fill="var(--red-bg)" stroke="var(--red)"/>
+          <text x="236" y="104" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">SSD Block #69 (76 MB)</text>
+        </svg>
+      </div>
+      <div class="sub">
+        <div class="sub-head"><span>APFS CoW Clone (clonefile)</span><span class="badge b-green">~76 MB SSD</span></div>
+        <svg viewBox="0 0 320 126" height="126">
+          <rect x="4" y="8" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="24" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-1</text>
+          <rect x="4" y="48" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="64" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-2</text>
+          <rect x="4" y="88" width="102" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+          <text x="55" y="104" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">heartbeat-69</text>
+
+          <path d="M106 20 C130 20, 134 46, 156 46" fill="none" stroke="var(--green)" stroke-width="1.8"/>
+          <line x1="106" y1="60" x2="156" y2="54" stroke="var(--green)" stroke-width="1.8"/>
+          <path d="M106 100 C130 100, 134 62, 156 62" fill="none" stroke="var(--green)" stroke-width="1.8"/>
+
+          <rect x="158" y="32" width="156" height="44" rx="5" fill="var(--green-bg)" stroke="var(--green)"/>
+          <text x="236" y="51" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" font-family="var(--mono)">1 Shared Block</text>
+          <text x="236" y="66" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--mono)">76 MB total on SSD</text>
+
+          <rect x="158" y="90" width="156" height="24" rx="5" fill="var(--card)" stroke="var(--purple)" stroke-dasharray="4 3"/>
+          <text x="236" y="106" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="var(--mono)">Edit later? +4 KB diff</text>
+        </svg>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Safe by design:</strong> Unlike hardlinks (editing one edits both) or symlinks (deleting the original breaks the copy), APFS clones behave like completely independent files. Delete one → the others stay intact. Edit one → APFS only writes the changed bytes.
+    </div>
+  </section>
+
+  <!-- 2. THE 4 AUTOMATIC ZERO-DATA-LOSS OPERATIONS -->
+  <section class="card">
+    <div class="eyebrow">2 · The 4 Automatic Background Operations (Zero Data Loss)</div>
+    <h2>What runs quietly overnight via a deterministic macOS job — and any tiny tradeoffs</h2>
+    <p class="lead">None of these delete your work. They run in a tiny deterministic <code>launchd</code> background job (zero LLM tokens, zero slowdown during coding) and only touch cold, idle files with no active processes.</p>
+    <div class="grid-4">
+      <div class="sub">
+        <div class="sub-head"><span>A. APFS CoW Dedupe</span><span class="badge b-green">Paths unchanged</span></div>
+        <ul>
+          <li><strong>What:</strong> Collapses byte-identical files (&gt;1 MB, cold &gt;10m) into shared SSD blocks.</li>
+          <li><strong>Tradeoff:</strong> Essentially none. Every path stays identical and editable.</li>
+        </ul>
+      </div>
+      <div class="sub">
+        <div class="sub-head"><span>B. Transparent APFS Compress</span><span class="badge b-green">Paths unchanged</span></div>
+        <ul>
+          <li><strong>What:</strong> Compresses cold append-only logs &amp; <code>.jsonl</code> transcripts (&gt;7d untouched) ~10× smaller right inside APFS.</li>
+          <li><strong>Tradeoff:</strong> Essentially none — Claude, Codex, and <code>grep</code> read them normally (SQLite DBs excluded).</li>
+        </ul>
+      </div>
+      <div class="sub">
+        <div class="sub-head"><span>C. Worktree Freeze-Dry</span><span class="badge b-blue">2 GB → 15 MB</span></div>
+        <ul>
+          <li><strong>What:</strong> On worktrees idle &gt;5–7 days with no running process, removes only regenerable <code>node_modules</code>, <code>.venv</code>, <code>.mypy_cache</code>.</li>
+          <li><strong>Tradeoff:</strong> 100% of git commits &amp; edits stay intact; if you reopen that old worktree, run <code>pnpm install</code> / <code>uv sync</code> (~10s).</li>
+        </ul>
+      </div>
+      <div class="sub">
+        <div class="sub-head"><span>D. zstd Compost</span><span class="badge b-amber">Never auto-deletes</span></div>
+        <ul>
+          <li><strong>What:</strong> Packs cold intermediate/output folders (&gt;14d untouched) into a single <code>.tar.zst</code> archive (6–15× smaller).</li>
+          <li><strong>Tradeoff:</strong> Folder becomes a <code>.tar.zst</code> file; run <code>spaceguard uncompost</code> (~2s) to restore. Only deleted if you explicitly delete it.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. APFS SIBLING VOLUME + BALLAST -->
+  <section class="card">
+    <div class="eyebrow">3 · Optional Structural Guardrails</div>
+    <h2>APFS Sibling Volume ("Scratch Lung") + 15 GB Ballast Airbag</h2>
+    <p class="lead">One-time macOS setup — no daemon needed. An APFS sibling volume shares the same free-space pool as Macintosh HD (0 GB wasted upfront) but puts a hard ceiling on runaway scratch.</p>
+    <svg viewBox="0 0 740 132" height="132">
+      <rect x="2" y="4" width="736" height="124" rx="8" fill="var(--sub)" stroke="var(--border)"/>
+      <text x="16" y="24" fill="var(--muted)" font-size="11.5" font-family="var(--mono)">APFS CONTAINER (disk3 · 494 GB SSD — fluid shared free pool)</text>
+
+      <rect x="16" y="36" width="350" height="78" rx="6" fill="var(--card)" stroke="var(--blue)"/>
+      <text x="28" y="57" fill="var(--text)" font-size="13" font-weight="600">Macintosh HD (Your Mac + Repos)</text>
+      <text x="28" y="75" fill="var(--muted)" font-size="11.5">macOS, apps, ~/apps repos, active SQLite DBs</text>
+      <text x="28" y="95" fill="var(--blue)" font-size="11" font-family="var(--mono)">Isolated from runaway scratch loops</text>
+
+      <rect x="380" y="36" width="218" height="78" rx="6" fill="var(--card)" stroke="var(--green)"/>
+      <text x="392" y="57" fill="var(--text)" font-size="13" font-weight="600">AgentScratch Volume</text>
+      <text x="392" y="75" fill="var(--muted)" font-size="11.5">0 GB reserved upfront</text>
+      <text x="392" y="95" fill="var(--green)" font-size="11" font-family="var(--mono)">Hard ceiling: e.g. 80 GB</text>
+
+      <rect x="610" y="36" width="114" height="78" rx="6" fill="var(--card)" stroke="var(--amber)" stroke-dasharray="4 3"/>
+      <text x="667" y="57" text-anchor="middle" fill="var(--amber)" font-size="12" font-weight="600">Ballast</text>
+      <text x="667" y="76" text-anchor="middle" fill="var(--text)" font-size="14" font-family="var(--mono)" font-weight="700">15 GB</text>
+      <text x="667" y="96" text-anchor="middle" fill="var(--muted)" font-size="10">Delete = instant +15G</text>
+    </svg>
+  </section>
+
+  <!-- 4. WHEN EACH PIECE RUNS -->
+  <section class="card">
+    <div class="eyebrow">4 · Who Runs What, and When?</div>
+    <h2>Zero agent overhead during coding; deterministic background shrinking; human approval for deletes</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Who runs</th>
+          <th>What happens</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>During normal coding</strong></td>
+          <td>Your coding agent (soft rules only)</td>
+          <td>Agent never calls the CLI — just follows 6 short rules (scratch outside repos, <code>cp -c</code>, ring buffers, code-only worktrees, no installs in <code>output/</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Overnight / idle</strong></td>
+          <td><code>launchd</code> → <code>spaceguard</code> CLI</td>
+          <td>Deterministically runs the lossless operations above (<code>dedupe</code>, <code>compress</code>, idle <code>freeze-dry</code>, cold <code>compost</code>). Zero LLM tokens, zero user data lost.</td>
+        </tr>
+        <tr>
+          <td><strong>Live spike or loop</strong></td>
+          <td><code>launchd</code> watcher + Menu Bar</td>
+          <td>Sends one macOS notification if free space drops sharply. Stamps cheap <code>xattr</code> birth certificates on large artifact folders.</td>
+        </tr>
+        <tr>
+          <td><strong>When you ask</strong></td>
+          <td>Your agent + Skill + <code>spaceguard</code> CLI</td>
+          <td>Agent runs <code>spaceguard scan --save --summary</code>, investigates unknown Dark Matter folders, shows a visual report, and only deletes/prunes what you explicitly approve.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</body>
+</html>

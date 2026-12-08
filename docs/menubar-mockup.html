@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SpaceGuard Menu Bar</title>
+<style>
+  /* ---------- Page chrome tokens ---------- */
+  :root {
+    --page-bg: #eceef2;
+    --page-fg: #1d1d1f;
+    --page-muted: #6e6e73;
+    --page-card: #ffffff;
+    --page-border: rgba(0,0,0,0.1);
+    --chip-bg: rgba(0,0,0,0.05);
+    --chip-on-bg: #ffffff;
+    --chip-on-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.08);
+
+    /* ---------- macOS system tokens (Light) ---------- */
+    --wall: radial-gradient(120% 90% at 15% 10%, #cfe0f5 0%, transparent 60%),
+            radial-gradient(90% 80% at 90% 90%, #f3d9c8 0%, transparent 55%),
+            linear-gradient(160deg, #dfe6ef 0%, #e9e1dc 100%);
+    --menubar-bg: rgba(246,246,246,0.62);
+    --menubar-fg: rgba(0,0,0,0.85);
+    --menubar-hl: rgba(0,0,0,0.12);
+    --pop-bg: rgba(242,242,244,0.80);
+    --pop-border: rgba(0,0,0,0.12);
+    --pop-shadow: 0 0 0 0.5px rgba(0,0,0,0.08), 0 18px 50px rgba(0,0,0,0.22), 0 4px 12px rgba(0,0,0,0.08);
+    --label: rgba(0,0,0,0.86);
+    --label-2: rgba(0,0,0,0.52);
+    --label-3: rgba(0,0,0,0.30);
+    --sep: rgba(0,0,0,0.09);
+    --fill: rgba(0,0,0,0.05);
+    --fill-2: rgba(0,0,0,0.08);
+    --fill-hover: rgba(0,0,0,0.055);
+    --control: #ffffff;
+    --control-border: rgba(0,0,0,0.12);
+    --accent: #007aff;
+    --green: #28a745;
+    --orange: #e08600;
+    --red: #e5342b;
+    --purple: #8e44c9;
+    --green-tint: rgba(52,199,89,0.14);
+    --orange-tint: rgba(255,149,0,0.14);
+    --red-tint: rgba(255,59,48,0.11);
+    --purple-tint: rgba(175,82,222,0.13);
+    --neutral-tint: rgba(0,0,0,0.06);
+    --menu-bg: rgba(246,246,246,0.86);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page-bg: #111113; --page-fg: #f5f5f7; --page-muted: #98989d; --page-card: #1c1c1e;
+      --page-border: rgba(255,255,255,0.1); --chip-bg: rgba(255,255,255,0.07); --chip-on-bg: #3a3a3c;
+      --chip-on-shadow: 0 1px 2px rgba(0,0,0,0.4);
+      --wall: radial-gradient(120% 90% at 15% 10%, #1d2a44 0%, transparent 60%),
+              radial-gradient(90% 80% at 90% 90%, #3a2337 0%, transparent 55%),
+              linear-gradient(160deg, #10131c 0%, #1a1420 100%);
+      --menubar-bg: rgba(30,30,32,0.55); --menubar-fg: rgba(255,255,255,0.88); --menubar-hl: rgba(255,255,255,0.18);
+      --pop-bg: rgba(38,38,40,0.78); --pop-border: rgba(255,255,255,0.12);
+      --pop-shadow: 0 0 0 0.5px rgba(0,0,0,0.6), 0 18px 50px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.3);
+      --label: rgba(255,255,255,0.88); --label-2: rgba(255,255,255,0.55); --label-3: rgba(255,255,255,0.28);
+      --sep: rgba(255,255,255,0.09); --fill: rgba(255,255,255,0.06); --fill-2: rgba(255,255,255,0.1);
+      --fill-hover: rgba(255,255,255,0.07); --control: rgba(255,255,255,0.1); --control-border: rgba(255,255,255,0.08);
+      --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a; --purple: #bf5af2;
+      --green-tint: rgba(48,209,88,0.16); --orange-tint: rgba(255,159,10,0.16); --red-tint: rgba(255,69,58,0.16);
+      --purple-tint: rgba(191,90,242,0.17); --neutral-tint: rgba(255,255,255,0.08); --menu-bg: rgba(40,40,42,0.86);
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #111113; --page-fg: #f5f5f7; --page-muted: #98989d; --page-card: #1c1c1e;
+    --page-border: rgba(255,255,255,0.1); --chip-bg: rgba(255,255,255,0.07); --chip-on-bg: #3a3a3c;
+    --chip-on-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    --wall: radial-gradient(120% 90% at 15% 10%, #1d2a44 0%, transparent 60%),
+            radial-gradient(90% 80% at 90% 90%, #3a2337 0%, transparent 55%),
+            linear-gradient(160deg, #10131c 0%, #1a1420 100%);
+    --menubar-bg: rgba(30,30,32,0.55); --menubar-fg: rgba(255,255,255,0.88); --menubar-hl: rgba(255,255,255,0.18);
+    --pop-bg: rgba(38,38,40,0.78); --pop-border: rgba(255,255,255,0.12);
+    --pop-shadow: 0 0 0 0.5px rgba(0,0,0,0.6), 0 18px 50px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.3);
+    --label: rgba(255,255,255,0.88); --label-2: rgba(255,255,255,0.55); --label-3: rgba(255,255,255,0.28);
+    --sep: rgba(255,255,255,0.09); --fill: rgba(255,255,255,0.06); --fill-2: rgba(255,255,255,0.1);
+    --fill-hover: rgba(255,255,255,0.07); --control: rgba(255,255,255,0.1); --control-border: rgba(255,255,255,0.08);
+    --accent: #0a84ff; --green: #30d158; --orange: #ff9f0a; --red: #ff453a; --purple: #bf5af2;
+    --green-tint: rgba(48,209,88,0.16); --orange-tint: rgba(255,159,10,0.16); --red-tint: rgba(255,69,58,0.16);
+    --purple-tint: rgba(191,90,242,0.17); --neutral-tint: rgba(255,255,255,0.08); --menu-bg: rgba(40,40,42,0.86);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--page-bg); }
+  body {
+    color: var(--page-fg);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    padding: 28px 16px 48px;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+  svg { display: block; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  /* ---------- Page header & controls ---------- */
+  .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; margin-bottom: 16px; }
+  .page-head h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .page-head p { color: var(--page-muted); font-size: 13px; margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--chip-bg); gap: 2px; }
+  .seg button { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--page-muted); white-space: nowrap; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--chip-on-bg); color: var(--page-fg); box-shadow: var(--chip-on-shadow); }
+  .seg .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .seg-label { font-size: 11px; color: var(--page-muted); margin-right: 2px; }
+
+  /* ---------- Simulated screen ---------- */
+  .screen {
+    position: relative;
+    height: 760px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--wall);
+    box-shadow: 0 0 0 1px var(--page-border), 0 10px 40px rgba(0,0,0,0.08);
+  }
+  .menubar {
+    position: absolute; inset: 0 0 auto 0; height: 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px;
+    background: var(--menubar-bg);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    color: var(--menubar-fg);
+    font-size: 13px;
+    z-index: 5;
+  }
+  .mb-left, .mb-right { display: flex; align-items: center; gap: 2px; }
+  .mb-left span { padding: 0 9px; }
+  .mb-left .app { font-weight: 700; }
+  .mb-left .dim { opacity: 0.9; }
+  .mb-item { height: 22px; padding: 0 7px; border-radius: 5px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .mb-item svg { width: 16px; height: 16px; }
+  .sg-item { cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .sg-item.open { background: var(--menubar-hl); }
+  .sg-item .glyph { position: relative; }
+  .sg-item .badge { position: absolute; top: -1px; right: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 1.5px var(--menubar-bg); }
+  .sg-item.crit { color: var(--red); }
+  .clock { padding: 0 8px; white-space: nowrap; }
+
+  /* ---------- Popover ---------- */
+  .popover {
+    position: absolute; top: 36px;
+    width: min(360px, calc(100% - 16px));
+    border-radius: 12px;
+    background: var(--pop-bg);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+    box-shadow: var(--pop-shadow);
+    border: 0.5px solid var(--pop-border);
+    color: var(--label);
+    z-index: 10;
+    transform-origin: top right;
+    transition: opacity .14s ease, transform .14s ease;
+  }
+  .popover.closed { opacity: 0; transform: scale(0.97) translateY(-4px); pointer-events: none; }
+  .arrow {
+    position: absolute; top: -6px; width: 12px; height: 12px;
+    background: var(--pop-bg); border-left: 0.5px solid var(--pop-border); border-top: 0.5px solid var(--pop-border);
+    transform: rotate(45deg); border-top-left-radius: 2px;
+  }
+  .pop-clip { position: relative; overflow: hidden; border-radius: 12px; transition: height .22s cubic-bezier(.3,.7,.2,1); }
+  .pages { display: flex; width: 200%; transition: transform .22s cubic-bezier(.3,.7,.2,1); align-items: flex-start; }
+  .pages.drill { transform: translateX(-50%); }
+  .page { width: 50%; flex: none; }
+
+  /* Hero */
+  .hero { padding: 16px 16px 12px; }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .big { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .big small { font-size: 15px; font-weight: 500; color: var(--label-2); letter-spacing: 0; margin-left: 4px; }
+  .big.warn { color: var(--orange); }
+  .big.crit { color: var(--red); }
+  .of { color: var(--label-2); font-size: 11.5px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .spark { width: 116px; height: 38px; flex: none; }
+  .spark-cap { font-size: 10px; color: var(--label-3); text-align: right; margin-top: 1px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--fill-2); margin: 12px 0 9px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: var(--label-3); }
+  .bar i.warn { background: var(--orange); }
+  .bar i.crit { background: var(--red); }
+  .meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+  .meta b { font-weight: 600; color: var(--label); }
+  .meta b.warn { color: var(--orange); }
+  .meta b.crit { color: var(--red); }
+
+  /* Banners */
+  .banner { margin: 0 10px 8px; padding: 10px 12px; border-radius: 9px; font-size: 12px; }
+  .banner.crit { background: var(--red-tint); }
+  .banner.warn { background: var(--orange-tint); }
+  .banner.ok { background: var(--green-tint); }
+  .banner.neutral { background: var(--fill); }
+  .banner-row { display: flex; gap: 9px; align-items: flex-start; }
+  .banner-row svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+  .banner .t { font-weight: 600; color: var(--label); }
+  .banner .s { color: var(--label-2); margin-top: 1px; }
+  .banner .btns { display: flex; gap: 6px; margin-top: 9px; padding-left: 24px; flex-wrap: wrap; }
+
+  /* Buttons */
+  .btn {
+    height: 24px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    background: var(--control); border: 0.5px solid var(--control-border);
+    box-shadow: 0 0.5px 1px rgba(0,0,0,0.08);
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
+  }
+  .btn svg { width: 13px; height: 13px; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.danger { background: var(--red); color: #fff; border-color: transparent; }
+  .btn:active { filter: brightness(0.94); }
+  .icon-btn { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; color: var(--label-2); cursor: pointer; }
+  .icon-btn:hover { background: var(--fill-hover); color: var(--label); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn.spin svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sep { height: 0.5px; background: var(--sep); margin: 0 16px; }
+
+  /* Receipt */
+  .receipt { margin: 6px 6px; border-radius: 8px; }
+  .receipt-head { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  .receipt-head:hover { background: var(--fill-hover); }
+  .rc-icon { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--green-tint); color: var(--green); flex: none; }
+  .rc-icon svg { width: 15px; height: 15px; }
+  .rc-main { flex: 1; min-width: 0; }
+  .rc-title { font-weight: 500; }
+  .rc-title .num { color: var(--green); font-variant-numeric: tabular-nums; }
+  .rc-sub { font-size: 11px; color: var(--label-2); }
+  .chev { width: 12px; height: 12px; color: var(--label-3); transition: transform .16s ease; flex: none; }
+  .receipt.open .chev { transform: rotate(90deg); }
+  .rc-body { display: none; padding: 2px 10px 8px 46px; }
+  .receipt.open .rc-body { display: block; }
+  .rc-line { display: flex; justify-content: space-between; font-size: 11.5px; padding: 3px 0; color: var(--label-2); font-variant-numeric: tabular-nums; }
+  .rc-line span:first-child { color: var(--label); }
+  .rc-line em { font-style: normal; color: var(--label-3); margin-left: 6px; }
+  .rc-foot { font-size: 10.5px; color: var(--label-3); margin-top: 5px; }
+
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--fill-2); border-top-color: var(--accent); animation: spin .7s linear infinite; }
+
+  /* Section */
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 16px 4px; font-size: 11px; font-weight: 600; color: var(--label-2); }
+  .sec-head .r { font-weight: 500; color: var(--label-3); font-variant-numeric: tabular-nums; }
+  .list { padding: 0 6px; }
+
+  /* Finding rows */
+  .row { border-radius: 8px; }
+  .row-main { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+  .row-main:hover, .row.open .row-main { background: var(--fill-hover); }
+  .ic { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex: none; background: var(--neutral-tint); color: var(--label-2); }
+  .ic svg { width: 15px; height: 15px; }
+  .ic.dark { background: var(--purple-tint); color: var(--purple); }
+  .ic.auto { background: var(--green-tint); color: var(--green); }
+  .ic.hot { background: var(--orange-tint); color: var(--orange); }
+  .row-text { flex: 1; min-width: 0; }
+  .row-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .row-title span.tt { overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 9.5px; font-weight: 600; letter-spacing: 0.02em; padding: 1px 5px; border-radius: 4px; flex: none; }
+  .tag.dark { background: var(--purple-tint); color: var(--purple); }
+  .tag.hot { background: var(--orange-tint); color: var(--orange); }
+  .row-sub { font-size: 11px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-size { font-variant-numeric: tabular-nums; color: var(--label-2); font-size: 12px; flex: none; transition: opacity .1s; }
+  .row-actions { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; opacity: 0; transition: opacity .1s; }
+  .row-main:hover .row-size { opacity: 0; }
+  .row-main:hover .row-actions { opacity: 1; }
+  .row-detail { display: none; padding: 2px 10px 10px 46px; font-size: 11.5px; color: var(--label-2); }
+  .row.open .row-detail { display: block; }
+  .row-detail p { margin-bottom: 7px; }
+  .kv { display: grid; grid-template-columns: 62px 1fr; gap: 3px 8px; margin-bottom: 9px; }
+  .kv dt { color: var(--label-3); }
+  .kv dd { color: var(--label); word-break: break-all; }
+  .kv code { font-family: var(--mono); font-size: 10.5px; background: var(--fill); padding: 1px 4px; border-radius: 4px; color: var(--label); }
+  .row-detail .btns { display: flex; gap: 6px; }
+
+  .more { display: flex; justify-content: space-between; align-items: center; margin: 2px 6px 6px; padding: 7px 10px; border-radius: 8px; color: var(--label-2); font-size: 12px; cursor: pointer; }
+  .more:hover { background: var(--fill-hover); color: var(--label); }
+  .more svg { width: 11px; height: 11px; }
+
+  .empty { text-align: center; padding: 18px 24px 20px; }
+  .empty .seal { width: 34px; height: 34px; margin: 0 auto 8px; border-radius: 50%; background: var(--green-tint); color: var(--green); display: grid; place-items: center; }
+  .empty .seal svg { width: 18px; height: 18px; }
+  .empty .t { font-weight: 600; }
+  .empty .s { font-size: 11.5px; color: var(--label-2); margin-top: 2px; }
+
+  /* Footer */
+  .footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 12px; border-top: 0.5px solid var(--sep); }
+  .footer .right { display: flex; align-items: center; gap: 2px; }
+  .footer .when { font-size: 11px; color: var(--label-3); margin-right: 4px; white-space: nowrap; }
+  .toast-ok { color: var(--green); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; height: 24px; }
+  .toast-ok svg { width: 13px; height: 13px; }
+
+  /* Drill-down */
+  .drill-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px; }
+  .drill-head .ttl { font-weight: 600; flex: 1; }
+  .drill-head .cnt { color: var(--label-3); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .drill-scroll { max-height: 470px; overflow-y: auto; padding-bottom: 4px; }
+  .drill-scroll::-webkit-scrollbar { width: 0; }
+
+  /* Native-ish NSMenu */
+  .menu {
+    position: absolute; z-index: 30; min-width: 236px; padding: 5px;
+    background: var(--menu-bg);
+    -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+    border-radius: 9px; border: 0.5px solid var(--pop-border); box-shadow: var(--pop-shadow);
+    color: var(--label); font-size: 13px;
+  }
+  .menu[hidden] { display: none; }
+  .mi { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 6px; border-radius: 5px; white-space: nowrap; }
+  .mi:hover:not(.dis) { background: var(--accent); color: #fff; }
+  .mi:hover:not(.dis) .ks, .mi:hover:not(.dis) .ck { color: #fff; }
+  .mi .ck { width: 12px; text-align: center; font-size: 11px; color: var(--label); }
+  .mi .lbl { flex: 1; }
+  .mi .ks { color: var(--label-3); font-size: 12px; }
+  .mi.dis { color: var(--label-3); }
+  .msep { height: 0.5px; background: var(--sep); margin: 5px 8px; }
+
+  /* Inspector */
+  .inspector {
+    margin-top: 12px; display: flex; gap: 10px; align-items: center;
+    background: var(--page-card); border: 1px solid var(--page-border); border-radius: 10px;
+    padding: 10px 14px; font-size: 12px; min-height: 42px;
+  }
+  .inspector .k { color: var(--page-muted); flex: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .inspector code { font-family: var(--mono); font-size: 12px; color: var(--page-fg); word-break: break-all; }
+  .inspector .hint { color: var(--page-muted); }
+
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .note { background: var(--page-card); border: 1px solid var(--page-border); border-radius: 10px; padding: 12px 14px; font-size: 12px; color: var(--page-muted); }
+  .note b { display: block; color: var(--page-fg); font-size: 12.5px; margin-bottom: 4px; font-weight: 600; }
+  @media (max-width: 760px) {
+    .notes { grid-template-columns: 1fr; }
+    .mb-left .dim { display: none; }
+    .screen { height: 800px; }
+    .clock .d { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>SpaceGuard Menu Bar</h1>
+      <p>Interactive mockup — click the drive item in the menu bar, hover rows, expand the receipt, try “Show all”.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Disk state" id="stateSeg">
+        <button data-state="healthy" aria-pressed="true"><span class="dot" style="background:var(--label-3)"></span>Healthy · 68G</button>
+        <button data-state="warning" aria-pressed="false"><span class="dot" style="background:var(--orange)"></span>Warning · 14G</button>
+        <button data-state="critical" aria-pressed="false"><span class="dot" style="background:var(--red)"></span>Critical · 8.9G</button>
+      </div>
+      <div class="seg" role="group" aria-label="Edge states" id="edgeSeg">
+        <span class="seg-label" style="padding:4px 2px 4px 8px">Edge</span>
+        <button data-state="clear" aria-pressed="false">All clear</button>
+        <button data-state="setup" aria-pressed="false">First run</button>
+      </div>
+      <div class="seg" role="group" aria-label="Appearance" id="themeSeg">
+        <button data-theme="light" aria-pressed="false">Light</button>
+        <button data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen">
+    <div class="menubar">
+      <div class="mb-left">
+        <span style="font-size:15px;line-height:1">&#63743;</span>
+        <span class="app">Finder</span>
+        <span class="dim">File</span><span class="dim">Edit</span><span class="dim">View</span><span class="dim">Go</span><span class="dim">Window</span><span class="dim">Help</span>
+      </div>
+      <div class="mb-right">
+        <div class="mb-item sg-item open" id="sgItem" data-map="Status item · NSStatusItem — text = disk.avail (statfs, refreshed every 60s)">
+          <span class="glyph" id="sgGlyph"></span><span id="sgText">68G</span>
+        </div>
+        <div class="mb-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.5a5.8 5.8 0 0 1 8 0M6.2 10.8a2.6 2.6 0 0 1 3.6 0"/><circle cx="8" cy="13" r=".9" fill="currentColor" stroke="none"/></svg></div>
+        <div class="mb-item"><svg viewBox="0 0 24 16" style="width:24px" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="3.5" width="19" height="9" rx="2.5" opacity=".55"/><rect x="2.6" y="5.1" width="12.5" height="5.8" rx="1.2" fill="currentColor" stroke="none"/><path d="M21.6 6.6v2.8" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg></div>
+        <div class="mb-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="3" width="13" height="4" rx="2"/><circle cx="12.5" cy="5" r="1.2" fill="currentColor"/><rect x="1.5" y="9" width="13" height="4" rx="2"/><circle cx="3.5" cy="11" r="1.2" fill="currentColor"/></svg></div>
+        <span class="clock"><span class="d">Thu Dec 3&nbsp;&nbsp;</span>9:41 AM</span>
+      </div>
+    </div>
+
+    <div class="popover" id="popover">
+      <div class="arrow" id="arrow"></div>
+      <div class="pop-clip">
+        <div class="pages" id="pages">
+          <div class="page" id="mainPage"></div>
+          <div class="page" id="drillPage"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu" id="menu" hidden></div>
+  </div>
+
+  <div class="inspector" id="inspector">
+    <span class="k">Maps to</span>
+    <span class="hint" id="inspectorText">Hover any control in the popover to see the exact CLI command or file it reads.</span>
+  </div>
+
+  <div class="notes">
+    <div class="note"><b>No irreversible deletes from the menu bar</b>Only two actions execute: the lossless pass and ballast release. Everything destructive is handed to your agent as a prompt.</div>
+    <div class="note"><b>Opening is free</b>The popover reads one cached snapshot (<code>spaceguard menubar snapshot</code>, no disk walk). Rescans happen overnight, or when you press ↻.</div>
+    <div class="note"><b>Color means something</b>Grey when healthy. Orange below 25 GB or when it fills in under 48 h. Red below 10 GB or under 6 h. Purple marks Dark Matter only.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- Icons ----------
+  const I = {
+    drive: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="1.5" y="4.25" width="13" height="7.5" rx="2"/><circle cx="11.6" cy="8" r=".95" fill="currentColor" stroke="none"/><path d="M4 8h3.6" stroke-linecap="round"/></svg>',
+    driveFill: '<svg viewBox="0 0 16 16"><rect x="1.5" y="4.25" width="13" height="7.5" rx="2" fill="currentColor"/><circle cx="11.6" cy="8" r=".95" fill="var(--menubar-bg)"/><path d="M4 8h3.6" stroke="var(--menubar-bg)" stroke-width="1.35" stroke-linecap="round"/></svg>',
+    git: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><circle cx="4.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="12.5" r="1.6"/><circle cx="11.5" cy="5.5" r="1.6"/><path d="M4.5 5.1v5.8M11.5 7.1v.4a3 3 0 0 1-3 3H6"/></svg>',
+    dark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><circle cx="8" cy="8" r="5.8" stroke-dasharray="2.2 2"/><path d="M6.5 6.4a1.6 1.6 0 1 1 2.2 1.5c-.5.2-.7.5-.7 1v.3"/><circle cx="8" cy="11" r=".6" fill="currentColor" stroke="none"/></svg>',
+    loop: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M12 2.2v2.6H9.4"/></svg>',
+    worktree: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><rect x="2" y="5" width="8.5" height="8.5" rx="1.6"/><path d="M5.5 2.5h6.4A1.6 1.6 0 0 1 13.5 4.1v6.4"/></svg>',
+    env: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M2.5 5L8 2.2 13.5 5v6L8 13.8 2.5 11z"/><path d="M2.5 5L8 7.8 13.5 5M8 7.8v6"/></svg>',
+    db: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><ellipse cx="8" cy="4" rx="5" ry="1.9"/><path d="M3 4v8c0 1 2.2 1.9 5 1.9s5-.9 5-1.9V4M3 8c0 1 2.2 1.9 5 1.9s5-.9 5-1.9"/></svg>',
+    tray: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M2 9.5l1.6-5.2A1.5 1.5 0 0 1 5 3.3h6a1.5 1.5 0 0 1 1.4 1L14 9.5v2.7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.2z"/><path d="M2 9.5h3.2l.8 1.6h4l.8-1.6H14"/></svg>',
+    check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.3l3 3 6-6.6"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>',
+    chevR: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>',
+    back: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>',
+    copy: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><rect x="3.5" y="3" width="9" height="11" rx="1.6"/><rect x="5.8" y="1.6" width="4.4" height="2.6" rx=".9" fill="var(--pop-bg)"/></svg>',
+    folder: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M2 4.6A1.6 1.6 0 0 1 3.6 3h2.5l1.5 1.6h4.8A1.6 1.6 0 0 1 14 6.2v5.2a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.4z"/></svg>',
+    refresh: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M12 2.2v2.6H9.4"/></svg>',
+    more: '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>',
+    warn: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 2.6a1 1 0 0 1 1.8 0l5.6 10a1 1 0 0 1-.9 1.5H2.4a1 1 0 0 1-.9-1.5z"/><path d="M8 6.3v3.3"/><circle cx="8" cy="11.8" r=".5" fill="currentColor"/></svg>',
+    down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v10M3.8 8.5L8 12.7l4.2-4.2"/></svg>',
+    moon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M13.2 10.2A5.6 5.6 0 0 1 5.8 2.8a5.6 5.6 0 1 0 7.4 7.4z"/></svg>',
+  };
+  const CAT_ICON = { git: I.git, dark: I.dark, loop: I.loop, worktree: I.worktree, env: I.env, state: I.db, artifact: I.tray };
+
+  // ---------- Data (shaped like `spaceguard menubar snapshot`) ----------
+  const F = {
+    pack:   { id:'pack', cat:'git', detector:'git-pack-bloat', tier:'review', title:'Git pack bloat · acme-web', path:'~/apps/acme-web/.git', sub:'37 packs · 212 Codex + 41 T3 checkpoint refs', gb:18.4,
+              summary:'Oversized .git pack store: 18.4 GB across 37 packs (212 codex refs, 41 t3 refs)', cmd:'spaceguard prune-git "~/apps/acme-web"' },
+    traces: { id:'traces', cat:'dark', detector:'dark-matter', tier:'info', title:'eval-traces-dump', path:'~/apps/eval-traces-dump', sub:'41,208 files · last written 3d ago', gb:6.1,
+              summary:'Unclassified large directory inside dev root (not a registered git repo or worktree).', birth:'eval-harness · main · Nov 30' },
+    loop:   { id:'loop', cat:'loop', detector:'heartbeat-loop', tier:'review', title:'Heartbeat loop · eval-runner', path:'~/apps/eval-runner/output/heartbeat-*', sub:'126 repeating dirs · ~34 MB each', gb:4.3,
+              summary:"Repeating sibling loop: 126 'heartbeat-*' dirs (~34 MB each, 4.3 GB total physical)", cmd:'spaceguard dedupe "~/apps/eval-runner/output" --apply (lossless) or prune keeping latest 3', birth:'eval-runner · feat/poll-worker · Nov 28' },
+    wt:     { id:'wt', cat:'worktree', detector:'worktree-radar', tier:'review', title:'Heavy worktree · data-pipelines', path:'~/.codex/worktrees/a2c8/data-pipelines', sub:'feat-cleanup · 14 dirty files · 9d idle', gb:3.2,
+              summary:'Heavy extra worktree (3.2 GB, codex, branch=feat-cleanup, dirty=14, idle=9d)', cmd:'Inspect or compost artifacts inside "~/.codex/worktrees/a2c8/data-pipelines"' },
+    upload: { id:'upload', cat:'dark', detector:'dark-matter', tier:'info', title:'trace-upload-1127', path:'~/trace-upload-1127', sub:'3,110 files · last written 6d ago', gb:2.8,
+              summary:'Loose top-level folder in ~ not explained by any detector.' },
+    unign:  { id:'unign', cat:'git', detector:'git-checkpoint-trap', tier:'review', title:'Unignored output/ · acme-web', path:'~/apps/acme-web/output', sub:'Snapshotted by agent checkpoints → 2× pack cost', gb:2.6,
+              summary:'Unignored artifact dir output (2.6 GB) inside repo with 253 agent checkpoint refs — risk of 2x .git pack amplification', cmd:'Add output/ to ~/apps/acme-web/.git/info/exclude (confirm first) or move to scratch' },
+    sqlite: { id:'sqlite', cat:'state', detector:'sqlite-bloat', tier:'review', title:'Oversized SQLite · Codex', path:'~/.codex/state_5.sqlite', sub:'Vacuum when Codex is closed', gb:2.3,
+              summary:'Oversized agent SQLite DB state_5.sqlite (2.3 GB)', cmd:'Inspect freelist or vacuum when agent is closed' },
+    orphan: { id:'orphan', cat:'state', detector:'orphaned-transcripts', tier:'review', title:'Orphaned Claude transcripts', path:'~/.claude/projects', sub:'58 folders for deleted worktrees', gb:1.4,
+              summary:'58 orphaned Claude transcript folders for deleted worktrees (1.4 GB)', cmd:'spaceguard compress "~/.claude/projects" --apply' },
+    venv:   { id:'venv', cat:'env', detector:'contraband-in-output', tier:'review', title:'.venv inside output/ · cortex', path:'~/apps/cortex/output/run-17/.venv', sub:'Throwaway env · 6d old', gb:1.1,
+              summary:'Throwaway .venv installed inside output dir (1.1 GB, 6d old)', cmd:'Remove throwaway env "~/apps/cortex/output/run-17/.venv"' },
+    tox:    { id:'tox', cat:'env', detector:'dev-env-cache', tier:'review', title:'Stale .tox · thermos', path:'~/apps/thermos/.tox', sub:'Regenerable · 21d untouched', gb:0.9,
+              summary:'Regenerable .tox cache (0.9 GB, 21d untouched)', cmd:'Remove "~/apps/thermos/.tox" (regenerates on next test/typecheck)' },
+    bench:  { id:'bench', cat:'dark', detector:'dark-matter', tier:'info', title:'bench-traces', path:'~/bench-traces', sub:'812 files · last written 12d ago', gb:0.7,
+              summary:'Loose top-level folder in ~ not explained by any detector.' },
+    trans:  { id:'trans', cat:'state', detector:'agent-state', tier:'lossless', title:'Cold Claude transcripts', path:'~/.claude/projects', sub:'APFS-compressed tonight · paths unchanged', gb:4.9,
+              summary:'Claude Code transcripts: cold .jsonl files shrink ~8–10x with transparent APFS compression', cmd:'spaceguard compress "~/.claude/projects" --apply' },
+    fd:     { id:'fd', cat:'worktree', detector:'worktree-radar', tier:'lossless', title:'Idle worktree envs', path:'~/.t3/worktrees/apollo-ui/node_modules', sub:'Freeze-dried tonight · 7d idle · code untouched', gb:1.8,
+              summary:'Idle worktree (7d untouched, t3) has 1.8 GB of regenerable envs (node_modules); code/git stay 100% intact', cmd:'spaceguard freeze-dry --worktree "~/.t3/worktrees/apollo-ui" --apply' },
+  };
+  const ALL = {
+    review: ['pack','loop','wt','unign','sqlite','orphan','venv','tox'].map(k => F[k]),
+    dark:   ['traces','upload','bench'].map(k => F[k]),
+    auto:   ['trans','fd'].map(k => F[k]),
+  };
+  const REC = { time:'03:15', total:3.8, lines:[
+    ['APFS dedupe', '412 files', 1.2], ['Transparent compress', '1,903 transcripts', 1.9],
+    ['Freeze-dry', '2 idle worktrees', 0.7], ['zstd compost', '0 cold folders', 0] ] };
+
+  // 24h free-space samples (GB), oldest → newest. Nightly gain visible as a step.
+  const series = (start, end, stepAt, stepGb, wobble) => {
+    const n = 48, out = [];
+    for (let i = 0; i < n; i++) {
+      let v = start + (end - start) * (i / (n - 1));
+      if (i >= stepAt) v += stepGb;
+      v += Math.sin(i * 0.55) * wobble + Math.sin(i * 1.9) * wobble * 0.25;
+      out.push(v);
+    }
+    return out;
+  };
+
+  const STATES = {
+    healthy:  { free:68.2, label:'68G', tone:'ok', d24:'−2.1 GB', runway:'30+ days', samples: series(70.3, 64.4, 36, 3.8, .25), top:['pack','traces','loop'], scanned:'2h ago' },
+    warning:  { free:14.2, label:'14G', tone:'warn', d24:'−22.7 GB', runway:'~15 h', samples: series(36.9, 18.4, 36, 3.8, .3).map((v,i)=> i>44 ? v-(i-44)*1.4 : v),
+                alert:{ gb:4.2, mins:10, at:'9:28 AM' }, top:['loop','pack','traces'], hot:'loop', hotGb:11.8, hotSub:'+7.5 GB today · 342 heartbeat-* dirs', scanned:'just now' },
+    critical: { free:8.9, label:'8.9G', tone:'crit', d24:'−31.4 GB', runway:'~3 h', samples: series(40.3, 5.1, 36, 3.8, .3), banner:true, ballast:15, losslessEst:4.1, top:['loop','pack','traces'], hot:'loop', hotGb:21.6, hotSub:'+17.3 GB today · 627 heartbeat-* dirs', scanned:'12m ago' },
+    clear:    { free:212.6, label:'213G', tone:'ok', d24:'+0.4 GB', runway:'Stable', samples: series(211.0, 208.8, 36, 3.8, .2), top:[], scanned:'2h ago', clear:true },
+    setup:    { free:41.7, label:'42G', tone:'ok', d24:'—', runway:'Learning…', samples: null, top:['pack','traces','loop'], scanned:'1m ago', setup:true },
+  };
+  const TOTAL = 994.7;
+
+  // ---------- Runtime state ----------
+  const ui = { state:'healthy', open:true, drill:false, receiptOpen:false, rowOpen:null, ballastConfirm:false, released:false, running:false, ranRecently:false, copied:false };
+  const $ = s => document.querySelector(s);
+  const fmt = gb => gb >= 100 ? Math.round(gb) + ' GB' : gb.toFixed(1) + ' GB';
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+
+  function current() {
+    const s = { ...STATES[ui.state] };
+    if (ui.state === 'critical' && ui.released) { s.free += 15; s.label = Math.round(s.free) + 'G'; s.tone = 'warn'; s.runway = '~8 h'; s.banner = false; s.releasedNote = true; }
+    if (ui.ranRecently) { s.free += 4.1; s.label = s.free >= 10 ? Math.round(s.free) + 'G' : s.free.toFixed(1) + 'G'; if (s.tone === 'crit' && s.free >= 10) s.tone = 'warn'; }
+    return s;
+  }
+
+  // ---------- Prompts ----------
+  function findingPrompt(f) {
+    if (f.cat === 'dark') {
+      return `SpaceGuard found Dark Matter on my Mac — a large folder no detector explains:\n` +
+        `- Path: ${f.path}\n- Size: ${fmt(f.gb)} (${f.sub})\n` + (f.birth ? `- Birth certificate: ${f.birth}\n` : '') +
+        `Use the spaceguard skill. Inspect a few files and any scripts that write here, tell me what created it and whether something is still writing to it, ` +
+        `then propose the safest option (compost, dedupe, or delete). Do not change anything until I approve.`;
+    }
+    return `SpaceGuard flagged a ${f.tier} item on my Mac:\n` +
+      `- What: ${f.summary}\n- Path: ${f.path}\n- Detector: ${f.detector}\n` + (f.cmd ? `- Suggested: ${f.cmd}\n` : '') +
+      `Use the spaceguard skill. Explain what caused it and propose the safest fix. Dry-run first; apply nothing destructive until I approve, then report the measured free_space_delta.` +
+      (f.cat === 'loop' ? ` If a script is producing this, fix it at the source.` : '');
+  }
+  function triagePrompt(s) {
+    return `My Mac has ${fmt(s.free)} free (${s.d24} in the last 24h). Use the spaceguard skill: run \`spaceguard scan --json\`, ` +
+      `investigate any Dark Matter, and show me a report grouped by safety tier. Dry-run first, apply only what I approve, and report the measured free_space_delta.`;
+  }
+
+  // ---------- Render: status item ----------
+  function renderStatusItem() {
+    const s = current();
+    const item = $('#sgItem');
+    item.classList.toggle('crit', s.tone === 'crit');
+    item.classList.toggle('open', ui.open);
+    $('#sgGlyph').innerHTML = (s.tone === 'crit' ? I.driveFill : I.drive) + (s.tone === 'warn' ? '<span class="badge"></span>' : '');
+    $('#sgText').textContent = s.label;
+  }
+
+  // ---------- Render: sparkline ----------
+  function spark(samples, tone) {
+    if (!samples) return `<div style="width:116px;text-align:right;font-size:10.5px;color:var(--label-3);padding-top:6px">Trend appears<br>after a few hours</div>`;
+    const w = 116, h = 32, min = Math.min(...samples), max = Math.max(...samples), pad = 3;
+    const pts = samples.map((v, i) => [ (i / (samples.length - 1)) * (w - 6) + 1, pad + (1 - (v - min) / ((max - min) || 1)) * (h - pad * 2) ]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const last = pts[pts.length - 1];
+    const dot = tone === 'crit' ? 'var(--red)' : tone === 'warn' ? 'var(--orange)' : 'var(--label-2)';
+    return `<div data-map="Sparkline · 48 points from ~/.local/share/spaceguard/free_history.jsonl (appended by watch-tick every 5 min)">
+      <svg class="spark" viewBox="0 0 ${w} ${h + 6}"><path d="${d}" fill="none" stroke="var(--label-3)" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${dot}"/></svg><div class="spark-cap">24h</div></div>`;
+  }
+
+  // ---------- Render: rows ----------
+  function rowHTML(f, opts = {}) {
+    const isDark = f.cat === 'dark', isAuto = f.tier === 'lossless', hot = opts.hot === f.id;
+    const icCls = isDark ? 'dark' : isAuto ? 'auto' : hot ? 'hot' : '';
+    const tag = isDark ? '<span class="tag dark">DARK MATTER</span>' : hot ? '<span class="tag hot">GROWING</span>' : '';
+    const open = ui.rowOpen === f.id;
+    const gb = hot && opts.hotGb ? opts.hotGb : f.gb, sub = hot && opts.hotSub ? opts.hotSub : f.sub;
+    const kv = [
+      f.cmd ? `<dt>Suggested</dt><dd><code>${esc(f.cmd)}</code></dd>` : '',
+      f.birth ? `<dt>Born</dt><dd>${esc(f.birth)}</dd>` : '',
+      `<dt>Path</dt><dd>${esc(f.path)}</dd>`,
+    ].join('');
+    const actions = isAuto ? '' : `
+        <button class="icon-btn" data-act="copy" data-id="${f.id}" title="Copy agent prompt" data-map="Copy Agent Prompt · NSPasteboard ← prompt built from finding (summary, path, detector, recommended_cmd, birth_cert)">${I.copy}</button>`;
+    return `<div class="row ${open ? 'open' : ''}" data-row="${f.id}">
+      <div class="row-main" data-act="toggleRow" data-id="${f.id}" data-map="Row · scan.${isDark ? 'dark_matter[]' : 'findings[]'} from ~/.local/share/spaceguard/last_scan.json · click to expand">
+        <div class="ic ${icCls}">${CAT_ICON[f.cat]}</div>
+        <div class="row-text">
+          <div class="row-title"><span class="tt">${esc(f.title)}</span>${tag}</div>
+          <div class="row-sub">${esc(sub)}</div>
+        </div>
+        <div class="row-size">${fmt(gb)}</div>
+        <div class="row-actions">${actions}
+          <button class="icon-btn" data-act="reveal" data-id="${f.id}" title="Reveal in Finder" data-map="Reveal · NSWorkspace.activateFileViewerSelecting([path]) — no CLI call">${I.folder}</button>
+        </div>
+      </div>
+      <div class="row-detail">
+        <p>${esc(f.summary)}</p>
+        <dl class="kv">${kv}</dl>
+        <div class="btns">
+          ${isAuto ? '<span style="color:var(--label-3)">Handled by the overnight lossless pass — nothing to do.</span>' :
+          `<button class="btn" data-act="copy" data-id="${f.id}" data-map="Copy Agent Prompt · NSPasteboard">${I.copy}Copy Agent Prompt</button>`}
+          <button class="btn" data-act="reveal" data-id="${f.id}" data-map="Reveal in Finder · NSWorkspace">${I.folder}Reveal</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ---------- Render: main page ----------
+  function renderMain() {
+    const s = current();
+    const toneCls = s.tone === 'ok' ? '' : s.tone;
+    const usedPct = ((TOTAL - s.free) / TOTAL) * 100;
+    let html = '';
+
+    html += `<div class="hero">
+      <div class="hero-top">
+        <div data-map="Free space · snapshot.disk.avail_bytes / total_bytes (statfs on ~, same source as spaceguard statusline)">
+          <div class="big ${toneCls}">${fmt(s.free).replace(' GB','')}<small>GB free</small></div>
+          <div class="of">of ${TOTAL} GB · ${usedPct.toFixed(0)}% used</div>
+        </div>
+        ${spark(s.samples, s.tone)}
+      </div>
+      <div class="bar"><i class="${toneCls}" style="width:${usedPct.toFixed(1)}%"></i></div>
+      <div class="meta">
+        <span data-map="24h delta · snapshot.trend.delta_24h_bytes (free_history.jsonl)">${s.d24} in 24h</span>
+        <span data-map="Runway · snapshot.trend.runway_hours — linear fit over last 24h; ≥30 days or rising = Stable">At this pace: <b class="${toneCls}">${s.runway === 'Stable' || s.runway === 'Learning…' ? s.runway : 'full in ' + s.runway}</b></span>
+      </div>
+    </div>`;
+
+    if (s.alert && !ui.released) {
+      html += `<div class="banner warn" data-map="Spike row · last_alert from watch-tick (≥ spike_alert_gb drop between 5-min ticks); auto-hides after 30 min">
+        <div class="banner-row"><span style="color:var(--orange)">${I.down}</span><div style="flex:1">
+        <div class="t">Lost ${s.alert.gb} GB in ${s.alert.mins} min</div><div class="s">Detected ${s.alert.at} · something is writing fast</div></div>
+        <button class="btn" data-act="copyTriage" data-map="Copy Agent Prompt · triage prompt (spaceguard scan --json + Dark Matter + tiered report)">${I.copy}Ask agent</button></div></div>`;
+    }
+
+    if (s.banner) {
+      html += `<div class="banner crit" data-map="Critical banner · shown when state = critical (free < 10 GB or runway < 6 h)">
+        <div class="banner-row"><span style="color:var(--red)">${I.warn}</span><div>
+          <div class="t">Disk nearly full</div>
+          <div class="s">Builds and agent runs will start failing. Your ${s.ballast} GB ballast is reserved for exactly this.</div></div></div>
+        <div class="btns">
+          ${ui.ballastConfirm
+            ? `<button class="btn danger" data-act="releaseConfirm" data-map="spaceguard ballast release · deletes ~/.local/share/spaceguard/ballast.bin (placeholder file, no user data)">Release 15 GB now</button>
+               <button class="btn" data-act="releaseCancel">Cancel</button>`
+            : `<button class="btn primary" data-act="release" data-map="spaceguard ballast release (2-step confirm) · only shown when ballast.exists">Release ${s.ballast} GB</button>
+               <button class="btn" data-act="runNightly" data-map="spaceguard nightly --apply · lossless; est from last_scan.summary.lossless_reclaimable_est_bytes">Lossless pass · ~${s.losslessEst} GB</button>`}
+        </div></div>`;
+    }
+    if (s.releasedNote) {
+      html += `<div class="banner neutral" data-map="Post-release note · recreate with spaceguard ballast create --size 15G">
+        <div class="banner-row"><span style="color:var(--green)">${I.check}</span><div>
+        <div class="t">Ballast released · +15.0 GB</div><div class="s">Free real space, then recreate it: <code style="font-family:var(--mono);font-size:10.5px">spaceguard ballast create</code></div></div></div></div>`;
+    }
+
+    html += `<div class="sep"></div>`;
+
+    // Receipt / setup
+    if (s.setup) {
+      html += `<div class="banner neutral" style="margin-top:8px" data-map="Setup card · shown when spaceguard daemon status → nightly_installed = false">
+        <div class="banner-row"><span style="color:var(--label-2)">${I.moon}</span><div>
+          <div class="t">Overnight protection is off</div>
+          <div class="s">Dedupe, compress, freeze-dry and compost cold files at 3:15 AM. Nothing is ever deleted.</div></div></div>
+        <div class="btns"><button class="btn primary" data-act="noop" data-map="spaceguard daemon install --apply · writes dev.spaceguard.nightly + dev.spaceguard.watch LaunchAgents">Turn On</button></div></div>`;
+    } else if (ui.running) {
+      html += `<div class="receipt"><div class="receipt-head"><div class="rc-icon" style="background:var(--fill)"><div class="spinner"></div></div>
+        <div class="rc-main"><div class="rc-title">Running lossless pass…</div><div class="rc-sub">Dedupe → compress → freeze-dry → compost</div></div></div></div>`;
+    } else {
+      const r = ui.ranRecently ? { when:'Just now', total:4.1 } : { when:'Last night', total:REC.total };
+      html += `<div class="receipt ${ui.receiptOpen ? 'open' : ''}">
+        <div class="receipt-head" data-act="toggleReceipt" data-map="Receipt · last line of ~/.config/spaceguard/runs.jsonl (NightlyReceipt.free_space_delta.measured_freed_bytes)">
+          <div class="rc-icon">${I.check}</div>
+          <div class="rc-main"><div class="rc-title">${r.when}: <span class="num">+${r.total.toFixed(1)} GB</span> recovered</div>
+          <div class="rc-sub">${ui.ranRecently ? 'Manual run' : REC.time} · lossless · zero user data lost</div></div>${I.chev}
+        </div>
+        <div class="rc-body">
+          ${REC.lines.map(l => `<div class="rc-line"><span>${l[0]}<em>${l[1]}</em></span><span>${l[2] ? fmt(l[2]) : '—'}</span></div>`).join('')}
+          <div class="rc-foot">Measured with statfs before/after, not estimated.</div>
+        </div></div>`;
+    }
+
+    html += `<div class="sep"></div>`;
+
+    // Findings
+    if (s.clear) {
+      html += `<div class="empty" data-map="Empty state · last_scan has 0 review findings and 0 dark matter">
+        <div class="seal">${I.check}</div><div class="t">Nothing needs you</div>
+        <div class="s">Last scan found no review items. 2 cold items will be handled tonight.</div></div>`;
+    } else {
+      const top = s.top.map(k => F[k]);
+      const reviewTotal = [...ALL.review, ...ALL.dark].reduce((a, f) => a + f.gb, 0);
+      html += `<div class="sec-head"><span>Needs your call</span><span class="r" data-map="summary.review_reclaimable_est_bytes + summary.dark_matter_physical_bytes">~${Math.round(reviewTotal)} GB reviewable</span></div>
+        <div class="list">${top.map(f => rowHTML(f, { hot: s.hot, hotGb: s.hotGb, hotSub: s.hotSub })).join('')}</div>
+        <div class="more" data-act="drill" data-map="Drill-down · full last_scan.json grouped by tier (review / dark matter / handled overnight)"><span>Show all 14</span>${I.chevR}</div>`;
+    }
+
+    html += footerHTML(s);
+    $('#mainPage').innerHTML = html;
+  }
+
+  function footerHTML(s) {
+    const left = ui.copied
+      ? `<span class="toast-ok">${I.check}Copied — paste into your agent</span>`
+      : `<button class="btn" data-act="copyTriage" data-map="Copy Triage Prompt · whole-disk prompt: run spaceguard scan --json, investigate Dark Matter, tiered report, dry-run first">${I.copy}Copy Triage Prompt</button>`;
+    return `<div class="footer">${left}
+      <div class="right"><span class="when" data-map="last_scan.generated_at">Scanned ${s.scanned}</span>
+        <button class="icon-btn ${ui.scanning ? 'spin' : ''}" data-act="rescan" title="Rescan (⌘R)" data-map="Rescan · spaceguard scan --json --save (background, low-priority IO) → last_scan.json">${I.refresh}</button>
+        <button class="icon-btn" data-act="menu" title="More" data-map="Overflow · native NSMenu">${I.more}</button>
+      </div></div>`;
+  }
+
+  // ---------- Render: drill-down ----------
+  function renderDrill() {
+    const s = current();
+    const group = (title, items, note) => {
+      const tot = items.reduce((a, f) => a + f.gb, 0);
+      return `<div class="sec-head"><span>${title}</span><span class="r">${items.length} · ${fmt(tot)}</span></div>
+        ${note ? `<div style="padding:0 16px 4px;font-size:11px;color:var(--label-3)">${note}</div>` : ''}
+        <div class="list">${items.map(f => rowHTML(f, { hot: s.hot })).join('')}</div>`;
+    };
+    $('#drillPage').innerHTML = `
+      <div class="drill-head">
+        <button class="icon-btn" data-act="back" title="Back">${I.back}</button>
+        <span class="ttl">All findings</span><span class="cnt">14</span>
+      </div>
+      <div class="sep" style="margin:0"></div>
+      <div class="drill-scroll">
+        ${group('Needs review', ALL.review)}
+        ${group('Dark matter', ALL.dark, 'Large folders no detector explains. Ask your agent what made them.')}
+        ${group('Handled overnight', ALL.auto, 'Lossless — the 3:15 AM pass takes care of these.')}
+      </div>
+      ${footerHTML(s)}`;
+  }
+
+  // ---------- Overflow menu ----------
+  function renderMenu() {
+    const s = current();
+    const items = [
+      ['Run Lossless Pass Now', '', 'spaceguard nightly --apply', 'runNightly'],
+      ['Rescan', '⌘R', 'spaceguard scan --json --save', 'rescan'],
+      '-',
+      [ui.released ? 'Ballast: released' : 'Release 15 GB Ballast…', '', 'spaceguard ballast release (2-step confirm) · hidden when ballast.exists = false', ui.released ? null : 'releaseFromMenu'],
+      ['Open Receipts', '', 'open ~/.config/spaceguard/runs.jsonl', 'noop'],
+      ['Open Config', '', 'open ~/.config/spaceguard/config.json', 'noop'],
+      '-',
+      [(s.setup ? '' : '✓') + '|Overnight Protection (3:15 AM)', '', s.setup ? 'spaceguard daemon install --apply' : 'spaceguard daemon uninstall (toggle)', 'noop'],
+      ['✓|Open at Login', '', 'LaunchAgent dev.spaceguard.menubar (spaceguard menubar install / uninstall)', 'noop'],
+      '-',
+      ['About SpaceGuard', '', 'spaceguard version', 'noop'],
+      ['Quit SpaceGuard', '⌘Q', 'NSApp.terminate — exits 0, so launchd KeepAlive{SuccessfulExit:false} will not respawn it', 'noop'],
+    ];
+    $('#menu').innerHTML = items.map(it => {
+      if (it === '-') return '<div class="msep"></div>';
+      let [label, ks, map, act] = it, ck = '';
+      if (label.includes('|')) { [ck, label] = label.split('|'); }
+      return `<div class="mi ${act ? '' : 'dis'}" ${act ? `data-act="${act}"` : ''} data-map="${esc(map)}"><span class="ck">${ck}</span><span class="lbl">${label}</span><span class="ks">${ks}</span></div>`;
+    }).join('');
+  }
+
+  // ---------- Layout ----------
+  function position() {
+    const scr = $('#screen').getBoundingClientRect(), it = $('#sgItem').getBoundingClientRect(), pop = $('#popover');
+    const pw = pop.offsetWidth;
+    const center = it.left - scr.left + it.width / 2;
+    let left = Math.min(scr.width - pw - 8, Math.max(8, center - pw / 2 - 20));
+    left = Math.min(left, scr.width - pw - 8);
+    pop.style.left = left + 'px';
+    $('#arrow').style.left = Math.max(14, Math.min(pw - 26, center - left - 6)) + 'px';
+  }
+
+  function render() {
+    renderStatusItem();
+    renderMain();
+    renderDrill();
+    $('#popover').classList.toggle('closed', !ui.open);
+    $('#pages').classList.toggle('drill', ui.drill);
+    $('.pop-clip').style.height = (ui.drill ? $('#drillPage') : $('#mainPage')).offsetHeight + 'px';
+    position();
+  }
+
+  // ---------- Interactions ----------
+  let copyTimer;
+  function flashCopied() { ui.copied = true; render(); clearTimeout(copyTimer); copyTimer = setTimeout(() => { ui.copied = false; render(); }, 1800); }
+  function copy(text) { try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {} flashCopied(); }
+  function closeMenu() { $('#menu').hidden = true; }
+  function openMenu(btn) {
+    renderMenu();
+    const m = $('#menu'), scr = $('#screen').getBoundingClientRect(), b = btn.getBoundingClientRect();
+    m.hidden = false;
+    m.style.left = Math.max(8, Math.min(scr.width - m.offsetWidth - 8, b.left - scr.left)) + 'px';
+    m.style.top = Math.min(scr.height - m.offsetHeight - 8, b.bottom - scr.top + 4) + 'px';
+  }
+
+  const actions = {
+    toggleRow: id => { ui.rowOpen = ui.rowOpen === id ? null : id; },
+    toggleReceipt: () => { ui.receiptOpen = !ui.receiptOpen; },
+    copy: id => { copy(findingPrompt(F[id])); return 'skip'; },
+    copyTriage: () => { copy(triagePrompt(current())); return 'skip'; },
+    reveal: () => {},
+    drill: () => { ui.drill = true; ui.rowOpen = null; },
+    back: () => { ui.drill = false; ui.rowOpen = null; },
+    release: () => { ui.ballastConfirm = true; setTimeout(() => { if (ui.ballastConfirm) { ui.ballastConfirm = false; render(); } }, 4000); },
+    releaseFromMenu: () => { if (ui.state !== 'critical') { setState('critical'); } ui.drill = false; ui.ballastConfirm = true; },
+    releaseCancel: () => { ui.ballastConfirm = false; },
+    releaseConfirm: () => { ui.ballastConfirm = false; ui.released = true; },
+    runNightly: () => { ui.running = true; ui.drill = false; setTimeout(() => { ui.running = false; ui.ranRecently = true; render(); }, 1800); },
+    rescan: () => { ui.scanning = true; setTimeout(() => { ui.scanning = false; STATES[ui.state].scanned = 'just now'; render(); }, 1400); },
+    menu: (id, el) => { openMenu(el); return 'skip'; },
+    noop: () => {},
+  };
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (!e.target.closest('#menu') && !(el && el.dataset.act === 'menu')) closeMenu();
+    if (!el) {
+      if (ui.open && !e.target.closest('#popover') && !e.target.closest('#sgItem') && e.target.closest('#screen')) { ui.open = false; render(); }
+      return;
+    }
+    e.stopPropagation();
+    if (el.closest('#menu')) closeMenu();
+    const r = actions[el.dataset.act] && actions[el.dataset.act](el.dataset.id, el);
+    if (r !== 'skip') render();
+  });
+  $('#sgItem').addEventListener('click', e => { e.stopPropagation(); closeMenu(); ui.open = !ui.open; render(); });
+
+  // Inspector: show CLI/file mapping for hovered element
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('[data-map]');
+    const t = $('#inspectorText');
+    if (el) { t.className = ''; t.innerHTML = `<code>${esc(el.dataset.map)}</code>`; }
+  });
+
+  function setState(st) {
+    Object.assign(ui, { state: st, drill: false, rowOpen: null, ballastConfirm: false, released: false, running: false, ranRecently: false, open: true });
+    document.querySelectorAll('#stateSeg button, #edgeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === st)));
+  }
+  document.querySelectorAll('#stateSeg button, #edgeSeg button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setState(b.dataset.state); render(); }));
+
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+  }
+  let initial = 'light';
+  try { initial = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) {}
+  setTheme(initial);
+  document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setTheme(b.dataset.theme); }));
+
+  // Deep links for docs: #state=critical&theme=dark&drill=1
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (STATES[hp.get('state')]) setState(hp.get('state'));
+  if (hp.get('theme') === 'dark' || hp.get('theme') === 'light') setTheme(hp.get('theme'));
+  if (hp.get('drill')) ui.drill = true;
+  if (hp.get('receipt')) ui.receiptOpen = true;
+
+  window.addEventListener('resize', position);
+  render();
+})();
+</script>
+</body>
+</html>
