@@ -4,9 +4,11 @@
 
 ## Install With Your Coding Agent (Recommended)
 
-Point Claude Code, Codex, or T3 Code at this repository and say:
+Copy and paste this into Claude Code, Codex, or T3 Code:
 
-> *"Install and set up SpaceGuard for me from this repo."*
+```text
+Install https://github.com/wjayesh/spaceguard and tell me what's eating my Mac's space
+```
 
 ---
 
