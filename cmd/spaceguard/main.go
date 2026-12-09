@@ -195,10 +195,14 @@ func cmdScan(args []string) error {
 	if len(report.LocalSnapshots) > 0 {
 		snapNote = fmt.Sprintf(" | Local snapshots: %d", len(report.LocalSnapshots))
 	}
-	fmt.Printf("Findings: %d | Extra worktrees: %d (%d freeze-dry eligible) | Dark Matter: %d (%s)%s\n",
+	wtDetail := fmt.Sprintf("%d freeze-dry eligible", report.Summary.FreezeDryEligibleCount)
+	if report.Summary.MergedWorktreeCount > 0 {
+		wtDetail = fmt.Sprintf("%d merged, %s", report.Summary.MergedWorktreeCount, wtDetail)
+	}
+	fmt.Printf("Findings: %d | Extra worktrees: %d (%s) | Dark Matter: %d (%s)%s\n",
 		report.Summary.TotalFindings,
 		report.Summary.TotalWorktrees,
-		report.Summary.FreezeDryEligibleCount,
+		wtDetail,
 		len(report.DarkMatter),
 		fsutil.HumanBytes(report.Summary.DarkMatterPhysical),
 		snapNote,
@@ -225,6 +229,28 @@ func cmdScan(args []string) error {
 		}
 		if f.RecommendedCmd != "" {
 			fmt.Printf("           -> %s\n", f.RecommendedCmd)
+		}
+	}
+
+	if report.Summary.MergedWorktreeCount > 0 {
+		fmt.Println("\nMerged Worktrees (branch already merged — review before removing):")
+		shown := 0
+		for _, wt := range report.Worktrees {
+			if !wt.Merged {
+				continue
+			}
+			if shown < 8 {
+				state := "clean"
+				if wt.DirtyFiles > 0 {
+					state = fmt.Sprintf("%d dirty", wt.DirtyFiles)
+				}
+				fmt.Printf("  %9s  %s (branch=%s -> %s, %s, %dd idle)\n",
+					fsutil.HumanBytes(wt.TotalPhysicalBytes), wt.Path, wt.Branch, wt.MergedInto, state, wt.IdleDays)
+			}
+			shown++
+		}
+		if shown > 8 {
+			fmt.Printf("  ... and %d more (run `spaceguard scan --json` for full list)\n", shown-8)
 		}
 	}
 

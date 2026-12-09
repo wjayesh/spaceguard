@@ -191,6 +191,9 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 	sum.TotalWorktrees = len(worktrees)
 	sum.LocalSnapshotCount = len(localSnapshots)
 	for _, wt := range worktrees {
+		if wt.Merged {
+			sum.MergedWorktreeCount++
+		}
 		if wt.FreezeDryEligible {
 			sum.FreezeDryEligibleCount++
 		}
@@ -237,7 +240,7 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 
 func inferKind(f Finding) FindingKind {
 	switch f.Detector {
-	case "git-tmp-garbage", "git-pack-bloat", "heartbeat-loop", "orphaned-transcripts", "apfs-snapshots":
+	case "git-tmp-garbage", "git-pack-bloat", "heartbeat-loop", "orphaned-transcripts", "apfs-snapshots", "worktree-merged":
 		return KindRedundant
 	case "dev-env-cache", "contraband-in-output", "shared-store":
 		return KindRegenerable

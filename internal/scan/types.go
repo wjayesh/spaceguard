@@ -48,6 +48,8 @@ type WorktreeInfo struct {
 	LocationKind       string   `json:"location_kind"`
 	Branch             string   `json:"branch"`
 	Detached           bool     `json:"detached"`
+	Merged             bool     `json:"merged,omitempty"`
+	MergedInto         string   `json:"merged_into,omitempty"`
 	DirtyFiles         int      `json:"dirty_files"`
 	TotalPhysicalBytes int64    `json:"total_physical_bytes"`
 	TotalLogicalBytes  int64    `json:"total_logical_bytes"`
@@ -95,6 +97,7 @@ type APFSSnapshotInfo struct {
 type SummaryStats struct {
 	TotalFindings          int   `json:"total_findings"`
 	TotalWorktrees         int   `json:"total_worktrees"`
+	MergedWorktreeCount    int   `json:"merged_worktree_count,omitempty"`
 	FreezeDryEligibleCount int   `json:"freeze_dry_eligible_count"`
 	LocalSnapshotCount     int   `json:"local_snapshot_count,omitempty"`
 	TotalLogicalBytes      int64 `json:"total_logical_bytes"`

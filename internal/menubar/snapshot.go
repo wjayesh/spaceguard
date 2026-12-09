@@ -406,6 +406,8 @@ func shortDetectorTitle(detector, repo, path string) string {
 			return base + "/ · " + repo
 		case "worktree-radar":
 			return "Worktree · " + base
+		case "worktree-merged":
+			return "Merged worktree · " + base
 		case "dev-env-cache":
 			return base + " cache · " + repo
 		case "contraband-in-output":
@@ -438,6 +440,8 @@ func detectorIcon(detector string) string {
 		return "clock.arrow.circlepath"
 	case "worktree-radar":
 		return "folder.badge.gearshape"
+	case "worktree-merged":
+		return "arrow.triangle.merge"
 	case "sqlite-bloat":
 		return "cylinder.split.1x2"
 	case "shared-store", "dev-env-cache", "contraband-in-output":

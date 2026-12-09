@@ -201,13 +201,63 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 		blocks := strings.Split(strings.TrimSpace(string(out)), "\n\n")
 		if len(blocks) > 1 {
 			gi.ExtraWorktrees = len(blocks) - 1
+			bases := resolveBaseRefs(repo)
 			for _, b := range blocks[1:] {
-				wt := parseWorktreeBlock(repo, b, freezeDryDays)
+				wt := parseWorktreeBlock(repo, b, freezeDryDays, bases)
 				if wt.Path == "" {
 					continue
 				}
 				wts = append(wts, wt)
-				if wt.FreezeDryEligible && wt.EnvBytes >= 50<<20 {
+				if wt.Merged && wt.DirtyFiles == 0 {
+					summary := fmt.Sprintf("Merged worktree (%s, %s, branch=%s merged into %s, clean, %dd idle)", fsutil.HumanBytes(wt.TotalPhysicalBytes), wt.LocationKind, wt.Branch, wt.MergedInto, wt.IdleDays)
+					if wt.EnvBytes >= 50<<20 {
+						summary += fmt.Sprintf("; includes %s regenerable envs", fsutil.HumanBytes(wt.EnvBytes))
+					}
+					findings = append(findings, Finding{
+						ID:             "worktree-merged:" + wt.Path,
+						Detector:       "worktree-merged",
+						Category:       "worktrees",
+						Tier:           TierReview,
+						Kind:           KindRedundant,
+						Path:           wt.Path,
+						Repo:           filepath.Base(repo),
+						Summary:        summary,
+						RecommendedCmd: fmt.Sprintf("git -C %q worktree remove %q", repo, wt.Path),
+						LogicalBytes:   wt.TotalLogicalBytes,
+						PhysicalBytes:  wt.TotalPhysicalBytes,
+						ReclaimableEst: 0,
+						AgeDays:        wt.IdleDays,
+						Meta: map[string]any{
+							"branch":        wt.Branch,
+							"merged_into":   wt.MergedInto,
+							"dirty_files":   0,
+							"location_kind": wt.LocationKind,
+							"env_bytes":     wt.EnvBytes,
+						},
+					})
+				} else if wt.Merged && wt.DirtyFiles > 0 {
+					findings = append(findings, Finding{
+						ID:             "worktree-merged:" + wt.Path,
+						Detector:       "worktree-merged",
+						Category:       "worktrees",
+						Tier:           TierReview,
+						Kind:           KindUserData,
+						Path:           wt.Path,
+						Repo:           filepath.Base(repo),
+						Summary:        fmt.Sprintf("Merged worktree with %d uncommitted file(s) (%s, %s, branch=%s merged into %s, %dd idle)", wt.DirtyFiles, fsutil.HumanBytes(wt.TotalPhysicalBytes), wt.LocationKind, wt.Branch, wt.MergedInto, wt.IdleDays),
+						RecommendedCmd: fmt.Sprintf("Review dirty files in %q, then git -C %q worktree remove %q", wt.Path, repo, wt.Path),
+						LogicalBytes:   wt.TotalLogicalBytes,
+						PhysicalBytes:  wt.TotalPhysicalBytes,
+						ReclaimableEst: 0,
+						AgeDays:        wt.IdleDays,
+						Meta: map[string]any{
+							"branch":        wt.Branch,
+							"merged_into":   wt.MergedInto,
+							"dirty_files":   wt.DirtyFiles,
+							"location_kind": wt.LocationKind,
+						},
+					})
+				} else if wt.FreezeDryEligible && wt.EnvBytes >= 50<<20 {
 					findings = append(findings, Finding{
 						ID:             "worktree-freezedry:" + wt.Path,
 						Detector:       "worktree-radar",
@@ -234,7 +284,7 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 						RecommendedCmd: fmt.Sprintf("Inspect or compost artifacts inside %q", wt.Path),
 						LogicalBytes:   wt.TotalLogicalBytes,
 						PhysicalBytes:  wt.TotalPhysicalBytes,
-						ReclaimableEst: wt.TotalPhysicalBytes,
+						ReclaimableEst: 0,
 						AgeDays:        wt.IdleDays,
 					})
 				}
@@ -245,7 +295,104 @@ func inspectSingleRepo(repo string, freezeDryDays int) (GitBloatInfo, []Worktree
 	return gi, wts, findings
 }
 
-func parseWorktreeBlock(mainRepo, block string, freezeDryDays int) WorktreeInfo {
+type baseRefCandidate struct {
+	ref       string
+	shortName string
+	sha       string
+}
+
+func resolveBaseRefs(repo string) []baseRefCandidate {
+	var (
+		out      []baseRefCandidate
+		seenRefs = map[string]bool{}
+		seenSHAs = map[string]bool{}
+	)
+	add := func(ref, shortName string) {
+		if ref == "" || seenRefs[ref] {
+			return
+		}
+		b, err := exec.Command("git", "-C", repo, "rev-parse", "--verify", "--quiet", ref+"^{commit}").Output()
+		if err != nil {
+			return
+		}
+		sha := strings.TrimSpace(string(b))
+		if sha == "" || seenSHAs[sha] {
+			return
+		}
+		seenRefs[ref] = true
+		seenSHAs[sha] = true
+		out = append(out, baseRefCandidate{ref: ref, shortName: shortName, sha: sha})
+	}
+
+	if b, err := exec.Command("git", "-C", repo, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD").Output(); err == nil {
+		ref := strings.TrimSpace(string(b))
+		if ref != "" {
+			short := strings.TrimPrefix(ref, "origin/")
+			add(ref, short)
+			add(short, short)
+		}
+	}
+	add("origin/main", "main")
+	add("main", "main")
+	add("origin/master", "master")
+	add("master", "master")
+
+	if len(out) == 0 {
+		if b, err := exec.Command("git", "-C", repo, "symbolic-ref", "--quiet", "--short", "HEAD").Output(); err == nil {
+			head := strings.TrimSpace(string(b))
+			add(head, head)
+		}
+	}
+	return out
+}
+
+func detectMergedInto(mainRepo, branch string, bases []baseRefCandidate, idleDays int) string {
+	if branch == "" || branch == "(detached)" || len(bases) == 0 {
+		return ""
+	}
+	branchRef := "refs/heads/" + branch
+	bOut, err := exec.Command("git", "-C", mainRepo, "rev-parse", "--verify", "--quiet", branchRef+"^{commit}").Output()
+	if err != nil {
+		return ""
+	}
+	branchSHA := strings.TrimSpace(string(bOut))
+	if branchSHA == "" {
+		return ""
+	}
+
+	for _, base := range bases {
+		if branch == base.shortName {
+			continue
+		}
+		// 1. Regular merge or fast-forward merge: every commit on branch is an ancestor of base.
+		if err := exec.Command("git", "-C", mainRepo, "merge-base", "--is-ancestor", branchRef, base.ref).Run(); err == nil {
+			// Avoid false positives on a freshly created branch off base with 0 commits yet.
+			if branchSHA != base.sha || idleDays >= 1 {
+				return base.ref
+			}
+			continue
+		}
+		// 2. Rebased or single-commit squash-merged branch: all commits have patch-equivalent commits in base.
+		if cherryOut, err := exec.Command("git", "-C", mainRepo, "cherry", base.ref, branchRef).Output(); err == nil {
+			lines := strings.Split(strings.TrimSpace(string(cherryOut)), "\n")
+			if len(lines) > 0 && lines[0] != "" {
+				allMerged := true
+				for _, l := range lines {
+					if !strings.HasPrefix(l, "- ") {
+						allMerged = false
+						break
+					}
+				}
+				if allMerged {
+					return base.ref
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func parseWorktreeBlock(mainRepo, block string, freezeDryDays int, bases []baseRefCandidate) WorktreeInfo {
 	wt := WorktreeInfo{MainRepo: mainRepo}
 	for _, line := range strings.Split(block, "\n") {
 		switch {
@@ -304,6 +451,12 @@ func parseWorktreeBlock(mainRepo, block string, freezeDryDays int) WorktreeInfo 
 		}
 	}
 	wt.FreezeDryEligible = wt.IdleDays >= freezeDryDays && wt.EnvBytes > 0
+	if !wt.Detached && wt.Branch != "" {
+		if target := detectMergedInto(mainRepo, wt.Branch, bases, wt.IdleDays); target != "" {
+			wt.Merged = true
+			wt.MergedInto = target
+		}
+	}
 	return wt
 }
 
