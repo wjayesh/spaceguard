@@ -163,31 +163,45 @@ func cmdScan(args []string) error {
 		if len(top) > 10 {
 			top = top[:10]
 		}
-		return emitJSON(map[string]any{
+		out := map[string]any{
 			"generated_at": report.GeneratedAt,
 			"duration_ms":  report.DurationMs,
 			"disk":         report.Disk,
 			"summary":      report.Summary,
 			"dark_matter":  report.DarkMatter,
 			"top_findings": top,
-		})
+		}
+		if len(report.LocalSnapshots) > 0 {
+			out["local_snapshots"] = report.LocalSnapshots
+		}
+		return emitJSON(out)
 	}
 	if *asJSON {
 		return emitJSON(report)
 	}
 
 	fmt.Printf("SpaceGuard Scan (%d ms)\n", report.DurationMs)
-	fmt.Printf("Disk: %s free of %s (%.1f%% used)\n",
+	purgeNote := ""
+	if report.Disk.PurgeableBytes >= 100<<20 {
+		purgeNote = fmt.Sprintf(", %s purgeable", fsutil.HumanUintBytes(report.Disk.PurgeableBytes))
+	}
+	fmt.Printf("Disk: %s free of %s (%.1f%% used%s)\n",
 		fsutil.HumanUintBytes(report.Disk.AvailBytes),
 		fsutil.HumanUintBytes(report.Disk.TotalBytes),
 		report.Disk.UsedPct,
+		purgeNote,
 	)
-	fmt.Printf("Findings: %d | Extra worktrees: %d (%d freeze-dry eligible) | Dark Matter: %d (%s)\n",
+	snapNote := ""
+	if len(report.LocalSnapshots) > 0 {
+		snapNote = fmt.Sprintf(" | Local snapshots: %d", len(report.LocalSnapshots))
+	}
+	fmt.Printf("Findings: %d | Extra worktrees: %d (%d freeze-dry eligible) | Dark Matter: %d (%s)%s\n",
 		report.Summary.TotalFindings,
 		report.Summary.TotalWorktrees,
 		report.Summary.FreezeDryEligibleCount,
 		len(report.DarkMatter),
 		fsutil.HumanBytes(report.Summary.DarkMatterPhysical),
+		snapNote,
 	)
 	fmt.Printf("Safe to free now (no data lost): ~%s\n", fsutil.HumanBytes(report.Summary.SafeFreeableEstBytes))
 	fmt.Printf("Needs your call (size on disk, run dry-run to measure savings): %s\n", fsutil.HumanBytes(report.Summary.ReviewOnDiskBytes))
@@ -211,6 +225,28 @@ func cmdScan(args []string) error {
 		}
 		if f.RecommendedCmd != "" {
 			fmt.Printf("           -> %s\n", f.RecommendedCmd)
+		}
+	}
+
+	if len(report.LocalSnapshots) > 0 {
+		fmt.Println("\nLocal APFS Snapshots (can keep deleted worktrees/files pinned until thinned):")
+		maxShow := len(report.LocalSnapshots)
+		if maxShow > 8 {
+			maxShow = 8
+		}
+		for _, s := range report.LocalSnapshots[:maxShow] {
+			ageStr := ""
+			if s.CreatedAt != "" {
+				ageStr = fmt.Sprintf(", %dh old", s.AgeHours)
+			}
+			purgeStr := "non-purgeable"
+			if s.Purgeable {
+				purgeStr = "purgeable"
+			}
+			fmt.Printf("  %-12s  %s (%s%s)\n", s.Source, s.Name, purgeStr, ageStr)
+		}
+		if len(report.LocalSnapshots) > maxShow {
+			fmt.Printf("  ... and %d more\n", len(report.LocalSnapshots)-maxShow)
 		}
 	}
 

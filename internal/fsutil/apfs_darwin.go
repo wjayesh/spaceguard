@@ -3,12 +3,47 @@
 package fsutil
 
 /*
+#cgo LDFLAGS: -framework CoreFoundation
 #include <stdlib.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/clonefile.h>
 #include <sys/xattr.h>
 #include <errno.h>
+#include <CoreFoundation/CoreFoundation.h>
+
+static long long sg_purgeable_bytes(const char *path) {
+    CFURLRef url = CFURLCreateFromFileSystemRepresentation(
+        NULL, (const UInt8 *)path, (CFIndex)strlen(path), true);
+    if (!url) {
+        return 0;
+    }
+    CFNumberRef avail = NULL;
+    CFNumberRef important = NULL;
+    CFErrorRef err = NULL;
+    long long a = 0, imp = 0;
+
+    if (CFURLCopyResourcePropertyForKey(url, kCFURLVolumeAvailableCapacityKey, &avail, &err) && avail) {
+        CFNumberGetValue(avail, kCFNumberLongLongType, &a);
+        CFRelease(avail);
+    }
+    if (err) {
+        CFRelease(err);
+        err = NULL;
+    }
+    if (CFURLCopyResourcePropertyForKey(url, kCFURLVolumeAvailableCapacityForImportantUsageKey, &important, &err) && important) {
+        CFNumberGetValue(important, kCFNumberLongLongType, &imp);
+        CFRelease(important);
+    }
+    if (err) {
+        CFRelease(err);
+    }
+    CFRelease(url);
+    if (imp > a && a >= 0) {
+        return imp - a;
+    }
+    return 0;
+}
 
 static int sg_clonefile(const char *src, const char *dst) {
     if (clonefile(src, dst, 0) != 0) {
@@ -81,11 +116,24 @@ const (
 )
 
 type DiskStats struct {
-	Path       string  `json:"path"`
-	TotalBytes uint64  `json:"total_bytes"`
-	UsedBytes  uint64  `json:"used_bytes"`
-	AvailBytes uint64  `json:"avail_bytes"`
-	UsedPct    float64 `json:"used_pct"`
+	Path           string  `json:"path"`
+	TotalBytes     uint64  `json:"total_bytes"`
+	UsedBytes      uint64  `json:"used_bytes"`
+	AvailBytes     uint64  `json:"avail_bytes"`
+	PurgeableBytes uint64  `json:"purgeable_bytes,omitempty"`
+	UsedPct        float64 `json:"used_pct"`
+}
+
+// GetPurgeableBytes returns APFS purgeable capacity for the volume containing path
+// (kCFURLVolumeAvailableCapacityForImportantUsageKey minus kCFURLVolumeAvailableCapacityKey).
+func GetPurgeableBytes(path string) uint64 {
+	cPath := C.CString(path)
+	defer C.free(unsafe.Pointer(cPath))
+	v := C.sg_purgeable_bytes(cPath)
+	if v <= 0 {
+		return 0
+	}
+	return uint64(v)
 }
 
 func GetDiskStats(path string) (DiskStats, error) {
@@ -105,11 +153,12 @@ func GetDiskStats(path string) (DiskStats, error) {
 		pct = float64(total-avail) / float64(total) * 100.0
 	}
 	return DiskStats{
-		Path:       path,
-		TotalBytes: total,
-		UsedBytes:  used,
-		AvailBytes: avail,
-		UsedPct:    pct,
+		Path:           path,
+		TotalBytes:     total,
+		UsedBytes:      used,
+		AvailBytes:     avail,
+		PurgeableBytes: GetPurgeableBytes(path),
+		UsedPct:        pct,
 	}, nil
 }
 

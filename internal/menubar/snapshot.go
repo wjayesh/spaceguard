@@ -421,6 +421,8 @@ func shortDetectorTitle(detector, repo, path string) string {
 		return "Agent state · " + base
 	case "orphaned-transcripts":
 		return "Orphaned Claude transcripts"
+	case "apfs-snapshots":
+		return "APFS local snapshots"
 	default:
 		return base
 	}
@@ -432,6 +434,8 @@ func detectorIcon(detector string) string {
 		return "arrow.triangle.branch"
 	case "heartbeat-loop":
 		return "arrow.clockwise"
+	case "apfs-snapshots":
+		return "clock.arrow.circlepath"
 	case "worktree-radar":
 		return "folder.badge.gearshape"
 	case "sqlite-bloat":

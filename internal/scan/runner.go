@@ -87,9 +87,14 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 	gitRepos, worktrees, gitFindings := ScanGitRepos(repos, cfg.FreezeDryDays)
 	patternFindings, claimed := ScanBehaviorPatterns(cfg, repos)
 
-	var darkMatter []DarkMatterItem
+	var (
+		darkMatter     []DarkMatterItem
+		localSnapshots []APFSSnapshotInfo
+		snapFindings   []Finding
+	)
 	if onlyRepo == "" {
 		darkMatter = ScanDarkMatter(cfg, claimed, worktrees)
+		localSnapshots, snapFindings = ScanAPFSSnapshots(disk.PurgeableBytes)
 	}
 
 	// 1. Deduplicate exact-path findings (prefer git-checkpoint-trap over artifact-sprawl).
@@ -107,6 +112,7 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 		}
 		findings = append(findings, f)
 	}
+	findings = append(findings, snapFindings...)
 
 	// 2. Assign Kind + user classifications + compute EXCLUSIVE bytes (subtract nested child findings from parent!).
 	classes := LoadClassifications()
@@ -122,18 +128,22 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 	}
 
 	// Subtract direct/nested child findings' physical bytes from any parent finding so totals never double-count!
+	// Volume-level findings (e.g. apfs-snapshots on / or /System/Volumes/Data) are excluded from path nesting.
 	for i := range findings {
+		if findings[i].Detector == "apfs-snapshots" || findings[i].Path == "/" {
+			continue
+		}
 		pPrefix := findings[i].Path + string(os.PathSeparator)
 		var childSum int64
 		for j := range findings {
-			if i == j {
+			if i == j || findings[j].Detector == "apfs-snapshots" {
 				continue
 			}
 			if strings.HasPrefix(findings[j].Path, pPrefix) {
 				// Only subtract if findings[j] isn't itself nested inside another child of i
 				nestedInOtherChild := false
 				for k := range findings {
-					if k == i || k == j {
+					if k == i || k == j || findings[k].Detector == "apfs-snapshots" {
 						continue
 					}
 					if strings.HasPrefix(findings[k].Path, pPrefix) &&
@@ -179,6 +189,7 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 	var sum SummaryStats
 	sum.TotalFindings = len(findings)
 	sum.TotalWorktrees = len(worktrees)
+	sum.LocalSnapshotCount = len(localSnapshots)
 	for _, wt := range worktrees {
 		if wt.FreezeDryEligible {
 			sum.FreezeDryEligibleCount++
@@ -212,20 +223,21 @@ func Run(cfg config.Config, onlyRepo string) (ScanReport, error) {
 	sum.DarkMatterPhysical = sum.DarkMatterOnDiskBytes
 
 	return ScanReport{
-		GeneratedAt: time.Now().UTC(),
-		DurationMs:  time.Since(start).Milliseconds(),
-		Disk:        disk,
-		Summary:     sum,
-		DarkMatter:  darkMatter,
-		Findings:    findings,
-		Worktrees:   worktrees,
-		GitRepos:    gitRepos,
+		GeneratedAt:    time.Now().UTC(),
+		DurationMs:     time.Since(start).Milliseconds(),
+		Disk:           disk,
+		Summary:        sum,
+		LocalSnapshots: localSnapshots,
+		DarkMatter:     darkMatter,
+		Findings:       findings,
+		Worktrees:      worktrees,
+		GitRepos:       gitRepos,
 	}, nil
 }
 
 func inferKind(f Finding) FindingKind {
 	switch f.Detector {
-	case "git-tmp-garbage", "git-pack-bloat", "heartbeat-loop", "orphaned-transcripts":
+	case "git-tmp-garbage", "git-pack-bloat", "heartbeat-loop", "orphaned-transcripts", "apfs-snapshots":
 		return KindRedundant
 	case "dev-env-cache", "contraband-in-output", "shared-store":
 		return KindRegenerable

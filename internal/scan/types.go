@@ -81,10 +81,22 @@ type DarkMatterItem struct {
 	Reason        string            `json:"reason"`
 }
 
+type APFSSnapshotInfo struct {
+	Name      string `json:"name"`
+	UUID      string `json:"uuid,omitempty"`
+	XID       int64  `json:"xid,omitempty"`
+	Mount     string `json:"mount"`
+	Source    string `json:"source"` // "time_machine", "os_update", "apfs"
+	Purgeable bool   `json:"purgeable"`
+	CreatedAt string `json:"created_at,omitempty"`
+	AgeHours  int    `json:"age_hours,omitempty"`
+}
+
 type SummaryStats struct {
 	TotalFindings          int   `json:"total_findings"`
 	TotalWorktrees         int   `json:"total_worktrees"`
 	FreezeDryEligibleCount int   `json:"freeze_dry_eligible_count"`
+	LocalSnapshotCount     int   `json:"local_snapshot_count,omitempty"`
 	TotalLogicalBytes      int64 `json:"total_logical_bytes"`
 	TotalPhysicalBytes     int64 `json:"total_physical_bytes"`
 	SafeFreeableEstBytes   int64 `json:"safe_freeable_est_bytes"`
@@ -98,12 +110,13 @@ type SummaryStats struct {
 
 // DarkMatter sits right after Summary so JSON truncation never clips it.
 type ScanReport struct {
-	GeneratedAt time.Time        `json:"generated_at"`
-	DurationMs  int64            `json:"duration_ms"`
-	Disk        fsutil.DiskStats `json:"disk"`
-	Summary     SummaryStats     `json:"summary"`
-	DarkMatter  []DarkMatterItem `json:"dark_matter"`
-	Findings    []Finding        `json:"findings"`
-	Worktrees   []WorktreeInfo   `json:"worktrees"`
-	GitRepos    []GitBloatInfo   `json:"git_repos"`
+	GeneratedAt    time.Time          `json:"generated_at"`
+	DurationMs     int64              `json:"duration_ms"`
+	Disk           fsutil.DiskStats   `json:"disk"`
+	Summary        SummaryStats       `json:"summary"`
+	LocalSnapshots []APFSSnapshotInfo `json:"local_snapshots,omitempty"`
+	DarkMatter     []DarkMatterItem   `json:"dark_matter"`
+	Findings       []Finding          `json:"findings"`
+	Worktrees      []WorktreeInfo     `json:"worktrees"`
+	GitRepos       []GitBloatInfo     `json:"git_repos"`
 }
