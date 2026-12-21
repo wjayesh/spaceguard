@@ -56,11 +56,11 @@ func FreezeDry(cfg config.Config, opts FreezeDryOptions) (FreezeDryResult, error
 		}
 		u := fsutil.MeasureDir(opts.WorktreePath)
 		candidates = append(candidates, scan.WorktreeInfo{
-			Path:      opts.WorktreePath,
-			IdleDays:  opts.IdleDays,
-			EnvDirs:   existingEnvDirs(opts.WorktreePath),
-			EnvBytes:  sumEnvBytes(opts.WorktreePath),
-			Branch:    "(targeted)",
+			Path:               opts.WorktreePath,
+			IdleDays:           opts.IdleDays,
+			EnvDirs:            existingEnvDirs(opts.WorktreePath),
+			EnvBytes:           sumEnvBytes(opts.WorktreePath),
+			Branch:             "(targeted)",
 			TotalPhysicalBytes: u.PhysicalBytes,
 		})
 	} else {
@@ -91,14 +91,15 @@ func FreezeDry(cfg config.Config, opts FreezeDryOptions) (FreezeDryResult, error
 				continue
 			}
 			u := fsutil.MeasureDir(ep)
-			entry.RemovedDirs = append(entry.RemovedDirs, envName)
-			entry.ReclaimedEst += u.PhysicalBytes
-			res.TotalEstBytes += u.PhysicalBytes
 			if opts.Apply {
 				if err := os.RemoveAll(ep); err != nil {
 					entry.SkippedReason = fmt.Sprintf("failed removing %s: %v", envName, err)
+					continue
 				}
 			}
+			entry.RemovedDirs = append(entry.RemovedDirs, envName)
+			entry.ReclaimedEst += u.PhysicalBytes
+			res.TotalEstBytes += u.PhysicalBytes
 		}
 		if len(entry.RemovedDirs) > 0 || entry.SkippedReason != "" {
 			res.Entries = append(res.Entries, entry)

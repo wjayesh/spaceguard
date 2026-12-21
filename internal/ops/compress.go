@@ -25,16 +25,16 @@ type CompressOptions struct {
 }
 
 type CompressResult struct {
-	Apply            bool                  `json:"apply"`
-	CandidateFiles   int                   `json:"candidate_files"`
-	CompressedFiles  int                   `json:"compressed_files"`
-	AlreadyCompressed int                  `json:"already_compressed"`
-	SkippedActive    int                   `json:"skipped_active"`
-	Errors           int                   `json:"errors"`
-	BeforePhysBytes  int64                 `json:"before_physical_bytes"`
-	AfterPhysBytes   int64                 `json:"after_physical_bytes"`
-	SavedPhysBytes   int64                 `json:"saved_physical_bytes"`
-	FreeSpaceDelta   fsutil.FreeSpaceDelta `json:"free_space_delta"`
+	Apply             bool                  `json:"apply"`
+	CandidateFiles    int                   `json:"candidate_files"`
+	CompressedFiles   int                   `json:"compressed_files"`
+	AlreadyCompressed int                   `json:"already_compressed"`
+	SkippedActive     int                   `json:"skipped_active"`
+	Errors            int                   `json:"errors"`
+	BeforePhysBytes   int64                 `json:"before_physical_bytes"`
+	AfterPhysBytes    int64                 `json:"after_physical_bytes"`
+	SavedPhysBytes    int64                 `json:"saved_physical_bytes"`
+	FreeSpaceDelta    fsutil.FreeSpaceDelta `json:"free_space_delta"`
 }
 
 func Compress(opts CompressOptions) (CompressResult, error) {
@@ -117,9 +117,9 @@ func Compress(opts CompressOptions) (CompressResult, error) {
 				res.AfterPhysBytes += fst.PhysicalBytes
 				return nil
 			}
-			res.CompressedFiles++
 			res.AfterPhysBytes += newPhys
 			if fst.PhysicalBytes > newPhys {
+				res.CompressedFiles++
 				res.SavedPhysBytes += fst.PhysicalBytes - newPhys
 			}
 			return nil

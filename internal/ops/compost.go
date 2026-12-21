@@ -17,16 +17,16 @@ import (
 // CompostReceipt records provenance alongside a .tar.zst archive.
 // Compost archives are NEVER auto-deleted by SpaceGuard.
 type CompostReceipt struct {
-	OriginalPath      string            `json:"original_path"`
-	ArchivePath       string            `json:"archive_path"`
-	OriginalLogical   int64             `json:"original_logical_bytes"`
-	OriginalPhysical  int64             `json:"original_physical_bytes"`
-	ArchiveBytes      int64             `json:"archive_bytes"`
-	Ratio             float64           `json:"compression_ratio"`
-	FileCount         int               `json:"file_count"`
-	CompostedAt       time.Time         `json:"composted_at"`
-	RestoreCommand    string            `json:"restore_command"`
-	BirthCert         *fsutil.BirthCert `json:"birth_cert,omitempty"`
+	OriginalPath     string            `json:"original_path"`
+	ArchivePath      string            `json:"archive_path"`
+	OriginalLogical  int64             `json:"original_logical_bytes"`
+	OriginalPhysical int64             `json:"original_physical_bytes"`
+	ArchiveBytes     int64             `json:"archive_bytes"`
+	Ratio            float64           `json:"compression_ratio"`
+	FileCount        int               `json:"file_count"`
+	CompostedAt      time.Time         `json:"composted_at"`
+	RestoreCommand   string            `json:"restore_command"`
+	BirthCert        *fsutil.BirthCert `json:"birth_cert,omitempty"`
 }
 
 type CompostResult struct {
@@ -137,11 +137,12 @@ func Compost(targetDir string, apply bool) (CompostResult, error) {
 	}
 
 	ast, _, err := fsutil.StatFile(archivePath)
-	if err == nil {
-		receipt.ArchiveBytes = ast.PhysicalBytes
-		if receipt.ArchiveBytes > 0 {
-			receipt.Ratio = float64(u.PhysicalBytes) / float64(receipt.ArchiveBytes)
-		}
+	if err != nil {
+		return CompostResult{}, fmt.Errorf("stat archive: %w", err)
+	}
+	receipt.ArchiveBytes = ast.PhysicalBytes
+	if receipt.ArchiveBytes > 0 {
+		receipt.Ratio = float64(u.PhysicalBytes) / float64(receipt.ArchiveBytes)
 	}
 
 	// Write receipt file

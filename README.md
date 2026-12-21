@@ -64,7 +64,10 @@ When a user asks you to install SpaceGuard, follow this exact **Scan-First** flo
 - `spaceguard freeze-dry [--worktree <path>] [--apply]` — Strip regenerable envs from idle secondary worktrees (keeps all code/git).
 - `spaceguard compost <dir> [--apply]` / `spaceguard uncompost <file.tar.zst>` — Archive cold folders to `.tar.zst` (verified before removing original; never auto-deletes).
 - `spaceguard prune-git <repo> [--apply]` — Remove aborted `tmp_pack_*`/`tmp_obj_*` git garbage and audit pack stores & shadow refs.
-- `spaceguard nightly [--apply]` — Run all 4 lossless operations and log a JSON receipt to `~/.config/spaceguard/runs.jsonl`.
+- `spaceguard nightly [--apply]` — Run all 4 lossless operations and log a JSON receipt to `~/.config/spaceguard/runs.jsonl` on apply.
+  - `pre_run_estimate_bytes` records the menu bar estimate at click time or a fresh scan for scheduled and CLI runs.
+  - `file_savings_bytes` sums file allocation reductions from compression, removed environments, archives net of their size, and removed Git temporary files. APFS sharing and snapshots can keep these blocks allocated. Dedupe estimates stay separate from both numbers.
+  - `free_space_delta` measures disk-wide change, including other processes. Earlier receipts only have this disk-wide total.
 - `spaceguard ballast [status|create --size 15G|release]` — Optional 15 GiB emergency ballast file.
 - `spaceguard menubar [snapshot|status|install --apply|uninstall]` — Compile, sign, and launch the native macOS menu bar app.
 - `spaceguard daemon [status|install --apply|uninstall]` (`--watch-only` | `--nightly-only`) — Manage macOS `launchd` plists.

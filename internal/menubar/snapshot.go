@@ -21,13 +21,13 @@ import (
 const auditPromptText = `Run ` + "`spaceguard scan --json`" + ` using the spaceguard skill. Inspect any dark_matter folders to identify what created them, present a clear visual breakdown of lossless vs. reviewable space, and wait for my approval before applying any destructive cleanup.`
 
 type DiskSnapshot struct {
-	AvailBytes   uint64  `json:"avail_bytes"`
-	TotalBytes   uint64  `json:"total_bytes"`
-	UsedPct      float64 `json:"used_pct"`
-	AvailShort   string  `json:"avail_short"`   // e.g. "8.9G" or "68G"
-	AvailNumber  string  `json:"avail_number"`  // e.g. "8.9" or "68.2"
-	AvailUnit    string  `json:"avail_unit"`    // e.g. "GB"
-	Subtitle     string  `json:"subtitle"`      // e.g. "of 460 GB · 98% used"
+	AvailBytes  uint64  `json:"avail_bytes"`
+	TotalBytes  uint64  `json:"total_bytes"`
+	UsedPct     float64 `json:"used_pct"`
+	AvailShort  string  `json:"avail_short"`  // e.g. "8.9G" or "68G"
+	AvailNumber string  `json:"avail_number"` // e.g. "8.9" or "68.2"
+	AvailUnit   string  `json:"avail_unit"`   // e.g. "GB"
+	Subtitle    string  `json:"subtitle"`     // e.g. "of 460 GB · 98% used"
 }
 
 type SpikeSnapshot struct {
@@ -86,6 +86,7 @@ type Snapshot struct {
 	AllLossless        []ItemSnapshot   `json:"all_lossless"`
 	TotalAllCount      int              `json:"total_all_count"`
 	ReviewableEstLabel string           `json:"reviewable_est_label"`
+	LosslessEstBytes   int64            `json:"lossless_est_bytes"`
 	LosslessEstLabel   string           `json:"lossless_est_label"`
 	HasScan            bool             `json:"has_scan"`
 	ScannedAgoLabel    string           `json:"scanned_ago_label"`
@@ -192,8 +193,10 @@ func BuildSnapshot(cfg config.Config) (Snapshot, error) {
 		topItems = topItems[:3]
 	}
 
+	losslessLabel := "No estimate"
 	scannedAgo := "Not scanned yet"
 	if hasScan {
+		losslessLabel = "~" + fsutil.HumanBytes(report.Summary.SafeFreeableEstBytes)
 		scannedAgo = "Scanned " + humanAgo(report.GeneratedAt)
 	}
 
@@ -215,7 +218,8 @@ func BuildSnapshot(cfg config.Config) (Snapshot, error) {
 		AllLossless:        allLossless,
 		TotalAllCount:      len(allReview) + len(allDarkMatter) + len(allLossless),
 		ReviewableEstLabel: fsutil.HumanBytes(report.Summary.ReviewOnDiskBytes) + " on disk",
-		LosslessEstLabel:   "~" + fsutil.HumanBytes(report.Summary.SafeFreeableEstBytes),
+		LosslessEstLabel:   losslessLabel,
+		LosslessEstBytes:   report.Summary.SafeFreeableEstBytes,
 		HasScan:            hasScan,
 		ScannedAgoLabel:    scannedAgo,
 		AuditPrompt:        auditPromptText,
@@ -502,18 +506,28 @@ func readLastReceipt() *ReceiptSnapshot {
 	if err := json.Unmarshal(lastLine, &rec); err != nil {
 		return nil
 	}
-	freed := rec.FreeSpaceDelta.DeltaBytes
-	if freed < 0 {
-		freed = 0
+	disk := fsutil.HumanBytes(rec.FreeSpaceDelta.DeltaBytes)
+	if rec.FreeSpaceDelta.DeltaBytes > 0 {
+		disk = "+" + disk
 	}
-	localTime := rec.Timestamp.Local().Format("15:04")
+	headline := "Disk-wide change: " + disk
+	subtitle := rec.Timestamp.Local().Format("15:04")
+	if rec.FileSavings != nil {
+		headline = "File savings: " + fsutil.HumanBytes(*rec.FileSavings) + " (excl. dedupe)"
+		if rec.PreRunEstimate != nil {
+			subtitle += " · Est. ~" + fsutil.HumanBytes(*rec.PreRunEstimate)
+		}
+		subtitle += " · Disk-wide " + disk
+	} else {
+		subtitle += " · File savings unavailable"
+	}
 	compostLabel := fmt.Sprintf("%d cold folders archived", len(rec.Composted))
 	if len(rec.CompostErrors) > 0 {
 		compostLabel = fmt.Sprintf("%d archived (%d skipped/err)", len(rec.Composted), len(rec.CompostErrors))
 	}
 	return &ReceiptSnapshot{
-		Headline: fmt.Sprintf("Last lossless run: +%s recovered", fsutil.HumanBytes(freed)),
-		Subtitle: fmt.Sprintf("%s · lossless · zero user data lost", localTime),
+		Headline: headline,
+		Subtitle: subtitle,
 		Breakdown: ReceiptBreakdown{
 			DedupeLabel:    fmt.Sprintf("%d files (~%s)", rec.Dedupe.FilesDeduped, fsutil.HumanBytes(rec.Dedupe.EstimatedSave)),
 			CompressLabel:  fmt.Sprintf("%d files (~%s)", rec.Compress.CompressedFiles, fsutil.HumanBytes(rec.Compress.SavedPhysBytes)),

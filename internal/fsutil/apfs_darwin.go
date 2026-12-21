@@ -8,6 +8,7 @@ package fsutil
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/clonefile.h>
+#include <sys/attr.h>
 #include <sys/xattr.h>
 #include <errno.h>
 #include <CoreFoundation/CoreFoundation.h>
@@ -50,6 +51,26 @@ static int sg_clonefile(const char *src, const char *dst) {
         return errno;
     }
     return 0;
+}
+
+// Compressed files can reject F_LOG2PHYS_EXT even on APFS.
+static uint64_t sg_clone_id(const char *path) {
+    struct attrlist attrs = {
+        .bitmapcount = ATTR_BIT_MAP_COUNT,
+        .commonattr = ATTR_CMN_RETURNED_ATTRS,
+        .forkattr = ATTR_CMNEXT_CLONEID
+    };
+    struct __attribute__((packed)) {
+        uint32_t length;
+        attribute_set_t returned;
+        uint64_t id;
+    } result = {0};
+    if (getattrlist(path, &attrs, &result, sizeof(result),
+                    FSOPT_ATTR_CMN_EXTENDED | FSOPT_NOFOLLOW) != 0 ||
+        !(result.returned.forkattr & ATTR_CMNEXT_CLONEID)) {
+        return 0;
+    }
+    return result.id;
 }
 
 static int sg_file_extents(const char *path, off_t size, off_t *out_start, off_t *out_end) {
@@ -208,6 +229,13 @@ func CloneFile(src, dst string) error {
 		return syscall.Errno(rc)
 	}
 	return nil
+}
+
+// CloneID returns zero when the filesystem cannot identify a clone family.
+func CloneID(path string) uint64 {
+	cPath := C.CString(path)
+	defer C.free(unsafe.Pointer(cPath))
+	return uint64(C.sg_clone_id(cPath))
 }
 
 // FileExtentKey returns the physical device byte offsets of the first and last 4 KiB

@@ -60,11 +60,11 @@ func PruneGit(repo string, apply bool) (PruneGitResult, error) {
 			if time.Since(fi.ModTime()) < time.Hour {
 				return nil
 			}
+			if apply && (fsutil.HasOpenFile(p) || os.Remove(p) != nil) {
+				return nil
+			}
 			res.GarbageFiles = append(res.GarbageFiles, p)
 			res.GarbageBytes += fst.PhysicalBytes
-			if apply && !fsutil.HasOpenFile(p) {
-				_ = os.Remove(p)
-			}
 		}
 		return nil
 	})
@@ -137,6 +137,9 @@ func ReleaseBallast(cfg config.Config) (fsutil.FreeSpaceDelta, error) {
 }
 
 type NightlyReceipt struct {
+	PreRunEstimate *int64                `json:"pre_run_estimate_bytes,omitempty"`
+	EstimateSource string                `json:"estimate_source,omitempty"`
+	FileSavings    *int64                `json:"file_savings_bytes,omitempty"`
 	Timestamp      time.Time             `json:"timestamp"`
 	Apply          bool                  `json:"apply"`
 	Dedupe         DedupeResult          `json:"dedupe"`
@@ -149,16 +152,42 @@ type NightlyReceipt struct {
 	FreeSpaceDelta fsutil.FreeSpaceDelta `json:"free_space_delta"`
 }
 
+// fileSavings measures changes to file allocations, not unique APFS blocks.
+// Cloning changes sharing without reducing the individual file sizes.
+func (r NightlyReceipt) fileSavings() int64 {
+	n := r.Compress.SavedPhysBytes + r.FreezeDry.TotalEstBytes + r.GitTmpBytes
+	for _, c := range r.Composted {
+		n += c.OriginalPhysical - c.ArchiveBytes
+	}
+	return n
+}
+
 // RunNightly executes ONLY the lossless operations (APFS dedupe, transparent APFS compress,
 // idle worktree freeze-dry, cold folder compost, and aborted git tmp_pack/tmp_obj garbage).
 // NEVER deletes composted archives or user code.
-func RunNightly(cfg config.Config, apply bool) (NightlyReceipt, error) {
-	before, _ := fsutil.GetDiskStats("/")
+func RunNightly(cfg config.Config, apply bool, displayed *int64) (NightlyReceipt, error) {
 	receipt := NightlyReceipt{
 		Timestamp: time.Now().UTC(),
 		Apply:     apply,
 	}
 
+	if apply {
+		if displayed != nil {
+			receipt.PreRunEstimate, receipt.EstimateSource = displayed, "menubar"
+		} else {
+			rep, err := scan.Run(cfg, "")
+			if err != nil {
+				return receipt, fmt.Errorf("pre-run scan: %w", err)
+			}
+			estimate := rep.Summary.SafeFreeableEstBytes
+			receipt.PreRunEstimate, receipt.EstimateSource = &estimate, "scan"
+			fsutil.ClearDirCache()
+		}
+	}
+	before, err := fsutil.GetDiskStats("/")
+	if err != nil {
+		return receipt, err
+	}
 	// 1. APFS CoW Dedupe across scan roots
 	dedupeRes, _ := Dedupe(DedupeOptions{
 		Paths:    cfg.ScanRoots,
@@ -253,30 +282,39 @@ func RunNightly(cfg config.Config, apply bool) (NightlyReceipt, error) {
 		}
 	}
 
-	after, _ := fsutil.GetDiskStats("/")
+	after, err := fsutil.GetDiskStats("/")
+	if err != nil {
+		return receipt, fmt.Errorf("post-run disk stats: %w", err)
+	}
 	receipt.FreeSpaceDelta = fsutil.MeasureDelta(before, after)
-
-	// Refresh cached scan report for menu bar after a live nightly run
 	if apply {
+		savings := receipt.fileSavings()
+		receipt.FileSavings = &savings
+		if err := appendReceipt(receipt); err != nil {
+			return receipt, fmt.Errorf("pass completed but saving receipt failed: %w", err)
+		}
 		fsutil.ClearDirCache()
 		if rep, err := scan.Run(cfg, ""); err == nil {
 			_ = scan.SaveReport(rep)
 		}
 	}
-
-	// Append receipt to ~/.config/spaceguard/runs.jsonl only for live (--apply) runs.
-	if apply {
-		if err := os.MkdirAll(config.ConfigDir(), 0o755); err == nil {
-			if line, err := json.Marshal(receipt); err == nil {
-				f, err := os.OpenFile(filepath.Join(config.ConfigDir(), "runs.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
-				if err == nil {
-					_, _ = f.Write(append(line, '\n'))
-					_ = f.Close()
-				}
-			}
-		}
-	}
 	return receipt, nil
+}
+
+func appendReceipt(r NightlyReceipt) error {
+	if err := os.MkdirAll(config.ConfigDir(), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(filepath.Join(config.ConfigDir(), "runs.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	err = json.NewEncoder(f).Encode(r)
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	return closeErr
 }
 
 func hasGitTmpGarbage(repo string) bool {

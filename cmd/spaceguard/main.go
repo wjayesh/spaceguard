@@ -18,7 +18,7 @@ import (
 	"github.com/wjayesh/spaceguard/internal/update"
 )
 
-var version = "0.1.0"
+var version = "0.2.1"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -381,7 +381,10 @@ func cmdDedupe(args []string) error {
 	fmt.Printf("APFS CoW Dedupe [%s]\n", mode)
 	fmt.Printf("Scanned: %d files | Duplicate groups: %d | Deduped: %d | Already cloned: %d | Skipped active: %d\n",
 		res.ScannedFiles, res.DuplicateGroups, res.FilesDeduped, res.AlreadyCloned, res.SkippedActive)
-	fmt.Printf("Estimated savings: %s | Measured free-space delta: %s\n",
+	if res.SkippedUnknown > 0 {
+		fmt.Printf("Skipped (unknown APFS storage): %d\n", res.SkippedUnknown)
+	}
+	fmt.Printf("Estimated savings: %s | Disk-wide free-space change: %s\n",
 		fsutil.HumanBytes(res.EstimatedSave), fsutil.HumanBytes(res.FreeSpaceDelta.DeltaBytes))
 	for _, s := range res.SampleDuplicates {
 		fmt.Printf("  dup: %s\n", s)
@@ -422,7 +425,7 @@ func cmdCompress(args []string) error {
 	fmt.Printf("Transparent APFS Compression [%s]\n", mode)
 	fmt.Printf("Candidates: %d | Compressed: %d | Already compressed: %d | Skipped active: %d\n",
 		res.CandidateFiles, res.CompressedFiles, res.AlreadyCompressed, res.SkippedActive)
-	fmt.Printf("Before: %s -> After: %s (saved ~%s) | Measured free delta: %s\n",
+	fmt.Printf("Before: %s -> After: %s (saved ~%s) | Disk-wide free-space change: %s\n",
 		fsutil.HumanBytes(res.BeforePhysBytes), fsutil.HumanBytes(res.AfterPhysBytes),
 		fsutil.HumanBytes(res.SavedPhysBytes), fsutil.HumanBytes(res.FreeSpaceDelta.DeltaBytes))
 	return nil
@@ -455,7 +458,7 @@ func cmdFreezeDry(args []string) error {
 	if res.Apply {
 		mode = "APPLIED"
 	}
-	fmt.Printf("Worktree Freeze-Dry [%s] (total est: %s | measured delta: %s)\n",
+	fmt.Printf("Worktree Freeze-Dry [%s] (total est: %s | disk-wide free-space change: %s)\n",
 		mode, fsutil.HumanBytes(res.TotalEstBytes), fsutil.HumanBytes(res.FreeSpaceDelta.DeltaBytes))
 	for _, e := range res.Entries {
 		if e.SkippedReason != "" {
@@ -493,7 +496,7 @@ func cmdCompost(args []string) error {
 	fmt.Printf("  Archive: %s (%s, %.1fx ratio)\n", r.ArchivePath, fsutil.HumanBytes(r.ArchiveBytes), r.Ratio)
 	fmt.Printf("  Restore: %s\n", r.RestoreCommand)
 	if res.Apply {
-		fmt.Printf("  Measured free-space delta: %s\n", fsutil.HumanBytes(res.FreeSpaceDelta.DeltaBytes))
+		fmt.Printf("  Disk-wide free-space change: %s\n", fsutil.HumanBytes(res.FreeSpaceDelta.DeltaBytes))
 	}
 	return nil
 }
@@ -544,6 +547,7 @@ func cmdPruneGit(args []string) error {
 func cmdNightly(args []string) error {
 	fs := flag.NewFlagSet("nightly", flag.ExitOnError)
 	apply := fs.Bool("apply", false, "apply all 4 lossless operations")
+	estimate := fs.Int64("displayed-estimate-bytes", -1, "estimate from the menu bar at click time")
 	asJSON := fs.Bool("json", false, "output JSON")
 	_ = fs.Parse(args)
 
@@ -551,7 +555,11 @@ func cmdNightly(args []string) error {
 	if err != nil {
 		return err
 	}
-	rec, err := ops.RunNightly(cfg, *apply)
+	var displayed *int64
+	if *estimate >= 0 {
+		displayed = estimate
+	}
+	rec, err := ops.RunNightly(cfg, *apply, displayed)
 	if err != nil {
 		return err
 	}
@@ -568,6 +576,9 @@ func cmdNightly(args []string) error {
 	}
 	fmt.Printf("SpaceGuard Nightly Lossless Run [%s]\n", mode)
 	fmt.Printf("  1. APFS Dedupe:   %d files (~%s, %d already cloned)\n", rec.Dedupe.FilesDeduped, fsutil.HumanBytes(rec.Dedupe.EstimatedSave), rec.Dedupe.AlreadyCloned)
+	if rec.Dedupe.SkippedUnknown > 0 {
+		fmt.Printf("     Unknown APFS storage: %d skipped\n", rec.Dedupe.SkippedUnknown)
+	}
 	fmt.Printf("  2. APFS Compress: %d files (~%s)\n", compCount, fsutil.HumanBytes(rec.Compress.SavedPhysBytes))
 	fmt.Printf("  3. Freeze-Dry:    %d worktrees (~%s)\n", len(rec.FreezeDry.Entries), fsutil.HumanBytes(rec.FreezeDry.TotalEstBytes))
 	fmt.Printf("  4. zstd Compost:  %d cold folders", len(rec.Composted))
@@ -581,7 +592,10 @@ func cmdNightly(args []string) error {
 	if rec.GitTmpCleaned > 0 {
 		fmt.Printf("  5. Git tmp clean: %d files (%s)\n", rec.GitTmpCleaned, fsutil.HumanBytes(rec.GitTmpBytes))
 	}
-	fmt.Printf("  Measured free-space delta: %s\n", fsutil.HumanBytes(rec.FreeSpaceDelta.DeltaBytes))
+	if rec.Apply {
+		fmt.Printf("  Pre-run estimate: ~%s | File savings (excluding dedupe): %s\n", fsutil.HumanBytes(*rec.PreRunEstimate), fsutil.HumanBytes(*rec.FileSavings))
+	}
+	fmt.Printf("  Disk-wide free-space change: %s\n", fsutil.HumanBytes(rec.FreeSpaceDelta.DeltaBytes))
 	return nil
 }
 
@@ -621,7 +635,7 @@ func cmdBallast(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Ballast released. Measured free-space delta: %s\n", fsutil.HumanBytes(delta.DeltaBytes))
+		fmt.Printf("Ballast released. Disk-wide free-space change: %s\n", fsutil.HumanBytes(delta.DeltaBytes))
 	default:
 		return fmt.Errorf("usage: spaceguard ballast [status|create --size 15G|release]")
 	}

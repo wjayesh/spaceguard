@@ -1297,7 +1297,12 @@ static NSColor *SGPanelEdge(void)  { return SGDyn(SGRGB(0, 0, 0, 0.16), SGRGB(1,
     if (self.busy) return;
     self.busy = YES;
     [self flashBanner:@"Running lossless shrink…" busy:YES];
-    [self runCLI:@[@"nightly", @"--apply"] completion:^(NSData *data, NSString *err) {
+    NSMutableArray *args = [@[@"nightly", @"--apply"] mutableCopy];
+    NSNumber *estimate = self.snap[@"lossless_est_bytes"];
+    if ([self.snap[@"has_scan"] boolValue] && [estimate isKindOfClass:[NSNumber class]]) {
+        [args addObjectsFromArray:@[@"--displayed-estimate-bytes", estimate.stringValue]];
+    }
+    [self runCLI:args completion:^(NSData *data, NSString *err) {
         dispatch_async(dispatch_get_main_queue(), ^{
             self.busy = NO;
             [self flashBanner:(err ? err : @"Lossless pass complete") busy:NO];

@@ -29,6 +29,7 @@ type DedupeResult struct {
 	DuplicateGroups  int                   `json:"duplicate_groups"`
 	FilesDeduped     int                   `json:"files_deduped"`
 	AlreadyCloned    int                   `json:"already_cloned,omitempty"`
+	SkippedUnknown   int                   `json:"skipped_unknown_storage,omitempty"`
 	SkippedActive    int                   `json:"skipped_active"`
 	Errors           int                   `json:"errors"`
 	EstimatedSave    int64                 `json:"estimated_save_bytes"`
@@ -37,9 +38,9 @@ type DedupeResult struct {
 }
 
 type extentKey struct {
-	start int64
-	end   int64
-	ok    bool
+	start   int64
+	end     int64
+	cloneID uint64
 }
 
 type fileCand struct {
@@ -84,7 +85,7 @@ func Dedupe(opts DedupeOptions) (DedupeResult, error) {
 	res.Apply = opts.Apply
 
 	var (
-		walkMu sync.Mutex
+		walkMu   sync.Mutex
 		subRoots []string
 	)
 	walkOne := func(start string) {
@@ -234,27 +235,34 @@ func Dedupe(opts DedupeOptions) (DedupeResult, error) {
 		}
 
 		// Query APFS physical extent offsets first so already-cloned groups need zero hashing.
-		distinctExtents := map[extentKey]int{}
-		allHaveExtents := true
-		for i := range group {
-			sOff, eOff, ok := fsutil.FileExtentKey(group[i].path, group[i].size)
-			group[i].ext = extentKey{start: sOff, end: eOff, ok: ok}
-			if ok {
-				distinctExtents[group[i].ext]++
-			} else {
-				allHaveExtents = false
+		distinctExtents := map[extentKey]bool{}
+		known := group[:0]
+		for _, c := range group {
+			start, end, ok := fsutil.FileExtentKey(c.path, c.size)
+			c.ext = extentKey{start: start, end: end}
+			if !ok {
+				c.ext.cloneID = fsutil.CloneID(c.path)
+				if c.ext.cloneID == 0 {
+					// Unknown storage is not evidence of an independent copy.
+					res.SkippedUnknown++
+					continue
+				}
 			}
+			distinctExtents[c.ext] = true
+			known = append(known, c)
 		}
-		if allHaveExtents && len(distinctExtents) == 1 {
-			// Every file in this size group already shares start/end APFS extents (nothing to clone).
-			res.AlreadyCloned += len(group) - 1
+		if len(known) < 2 {
+			continue
+		}
+		if len(distinctExtents) == 1 {
+			res.AlreadyCloned += len(known) - 1
 			continue
 		}
 
 		// Always SHA-256 every candidate when distinct extents exist: an interior CoW edit to a
 		// clone leaves start/end extents unchanged, so we must never inherit another file's hash.
 		byHash := map[string][]fileCand{}
-		for _, c := range group {
+		for _, c := range known {
 			h, err := sha256File(c.path)
 			if err != nil {
 				res.Errors++
@@ -268,24 +276,13 @@ func Dedupe(opts DedupeOptions) (DedupeResult, error) {
 				continue
 			}
 			canonical := dupes[0]
-			for _, c := range dupes {
-				if c.ext.ok {
-					canonical = c
-					break
-				}
-			}
-
-			countedExtents := map[extentKey]bool{}
-			if canonical.ext.ok {
-				countedExtents[canonical.ext] = true
-			}
-
+			countedExtents := map[extentKey]bool{canonical.ext: true}
 			groupHadUncloned := false
 			for _, dup := range dupes {
 				if dup.path == canonical.path {
 					continue
 				}
-				if dup.ino == canonical.ino || (canonical.ext.ok && dup.ext.ok && dup.ext == canonical.ext) {
+				if dup.ino == canonical.ino || dup.ext == canonical.ext {
 					res.AlreadyCloned++
 					continue
 				}
@@ -294,36 +291,31 @@ func Dedupe(opts DedupeOptions) (DedupeResult, error) {
 					continue
 				}
 				groupHadUncloned = true
-				// Count physical savings once per distinct non-canonical extent cluster.
-				if !dup.ext.ok || !countedExtents[dup.ext] {
-					res.EstimatedSave += dup.phys
-					if dup.ext.ok {
-						countedExtents[dup.ext] = true
-					}
-				}
 				if len(res.SampleDuplicates) < 12 {
 					res.SampleDuplicates = append(res.SampleDuplicates, fmt.Sprintf("%s == %s (%s)", dup.path, canonical.path, fsutil.HumanBytes(dup.size)))
 				}
-				if !opts.Apply {
-					res.FilesDeduped++
-					continue
+				if opts.Apply {
+					if isOpen(dup.path) || isOpen(canonical.path) {
+						res.SkippedActive++
+						continue
+					}
+					// Re-check size and mtime on BOTH dup and canonical right before cloning.
+					fiDup, errD := os.Lstat(dup.path)
+					fiCan, errC := os.Lstat(canonical.path)
+					if errD != nil || errC != nil ||
+						fiDup.Size() != dup.size || !fiDup.ModTime().Equal(dup.mtime) ||
+						fiCan.Size() != canonical.size || !fiCan.ModTime().Equal(canonical.mtime) {
+						res.SkippedActive++
+						continue
+					}
+					if err := replaceWithClone(canonical.path, dup.path, dup.mode, dup.mtime); err != nil {
+						res.Errors++
+						continue
+					}
 				}
-				if isOpen(dup.path) || isOpen(canonical.path) {
-					res.SkippedActive++
-					continue
-				}
-				// Re-check size and mtime on BOTH dup and canonical right before cloning.
-				fiDup, errD := os.Lstat(dup.path)
-				fiCan, errC := os.Lstat(canonical.path)
-				if errD != nil || errC != nil ||
-					fiDup.Size() != dup.size || !fiDup.ModTime().Equal(dup.mtime) ||
-					fiCan.Size() != canonical.size || !fiCan.ModTime().Equal(canonical.mtime) {
-					res.SkippedActive++
-					continue
-				}
-				if err := replaceWithClone(canonical.path, dup.path, dup.mode, dup.mtime); err != nil {
-					res.Errors++
-					continue
+				if !countedExtents[dup.ext] {
+					res.EstimatedSave += dup.phys
+					countedExtents[dup.ext] = true
 				}
 				res.FilesDeduped++
 			}

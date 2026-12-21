@@ -34,4 +34,4 @@ description: Diagnose, shrink, or safely clean macOS coding-agent SSD bloat usin
    - `spaceguard ignore <path>` if it is intentional and should stop appearing in Dark Matter.
    - Put any new personal always-on rule (e.g. VM offloading) **outside** the `<!-- spaceguard:start -->` / `<!-- spaceguard:end -->` markers in `CLAUDE.md` / `AGENTS.md`.
 
-5. **Always report actual measured freed space:** Show the `free_space_delta` returned by the CLI (`statfs` before/after).
+5. **Report file savings and disk changes separately.** Compare `pre_run_estimate_bytes` with `file_savings_bytes` when available. Both exclude dedupe. Report dedupe estimates separately. The disk-wide `free_space_delta` includes unrelated activity and can be negative.
